@@ -1,6 +1,6 @@
 <div class="banner">
   <h1>چیت‌شیت جامع ساختار و زبان کامپیوتر</h1>
-  <div class="sub">بر اساس اسلایدهای دکتر سربازی‌آزاد — جلسه‌های ۱ تا ۸ — برای امتحان کتاب‌باز (Open-book)</div>
+  <div class="sub">بر اساس اسلایدهای دکتر سربازی‌آزاد — جلسه‌های ۱ تا ۱۰ — برای امتحان کتاب‌باز (Open-book)</div>
   <div class="legend">
     <span style="background:#fff5df">فرمول/قاعده</span><span style="background:#eef4fd">تعریف</span><span style="background:#ebf6ef">مثال حل‌شده</span><span style="background:#fdeceb">تله/خطای رایج</span><span style="background:#f3eefa">پرسش تشریحی</span>
   </div>
@@ -732,6 +732,8 @@ C2F00000 = 1 10000101 111000.. = -1.111 x 2^6 = -120
 <li>نشانی <b>قبل از</b> اجرا با مقدار قدیمی ثبات‌ها حساب می‌شود (<code>D 2,Hokm(2)</code> درست است).</li>
 <li>در ST داده از r1 به حافظه می‌رود. R0 به‌عنوان ثبات داده مجاز است.</li>
 <li>اشتباه‌های اسلاید: جابه‌جایی‌های ناهم‌تراز (123h، 11Bh)، ∧ به‌جای ∨ در OR 5,6، «not plus» برای ماسک 11 در جدول BCR.</li>
+<li><b>نیم‌کلمه:</b> EA زوج؛ گام اندیس ۲؛ <b>STH</b> بی‌صدا می‌بُرد (70000 ⇐ 4464)؛ <b>CH</b> کل ۳۲ بیت r1 را می‌سنجد (0000FFFFh ≠ HW FFFFh)؛ C به‌جای CH در آرایهٔ H ⇐ specification. DH وجود ندارد.</li>
+<li><b>مرتب‌سازی:</b> BL برابرها را هم جابه‌جا می‌کند؛ در Gnome و حبابیِ با پرچم <b>BNH</b> لازم است (وگرنه حلقهٔ بی‌پایان / پرچم همیشه ۱). مثال ۳+ اسلاید: پس از <code>S 6,FOUR</code> یک <code>LA 3,ARR</code> کم است.</li>
 </ul>
 </div>
 
@@ -773,6 +775,25 @@ C2F00000 = 1 10000101 111000.. = -1.111 x 2^6 = -120
 <h3>مرتب‌سازی Gnome در 360</h3>
 {{gen:i360gnome}}
 </div>
+<div class="card x">
+<h3>جلسهٔ ۹: قرارداد پیوند و مرتب‌سازی آرایه</h3>
+<pre><span class="lb">SORT</span>   START 0
+       STM   14,12,12(13) <span class="cm">90ECD00C save OS regs</span>
+       BALR  12,0         <span class="cm">05C0  R12 = 6</span>
+       USING *,12         <span class="cm">D = addr − 6</span>
+       ...
+       LM    14,12,12(13) <span class="cm">98ECD00C restore</span>
+       BR    14           <span class="cm">07FE  back to OS</span>
+<span class="cm">* compare and swap (word / half-word)</span>
+       L     4,ARR(6)     <span class="cm">LH</span>
+       L     5,ARR+4(6)   <span class="cm">LH 5,ARR+2(6)</span>
+       CR    4,5
+       BNH   OUT          <span class="cm">BL swaps equals too</span>
+       ST    4,ARR+4(6)   <span class="cm">STH</span>
+       ST    5,ARR(6)
+<span class="lb">OUT</span>    LA    6,4(6)       <span class="cm">+2 for half-words</span></pre>
+<p class="sm">R13 = ناحیهٔ ذخیرهٔ ۱۸ کلمه‌ای، R14 = بازگشت، R15 = ورود. شمارندهٔ درونی = بیرونی (<code>LR 3,2</code>). نگهبان Gnome: <code>DC F'-2147483648'</code> درست قبل از ARR؛ اندیس ‎−4 به‌خاطر EA ۲۴ بیتی کار می‌کند. انتخابی و حبابی همیشه <span class="m">n(n−1)/2</span> مقایسه؛ Gnome، درجی و حبابیِ با پرچم روی آرایهٔ مرتب <span class="m">n−1</span>.</p>
+</div>
 <div class="card k">
 <h3>ترفندهای یک‌خطی 360</h3>
 <table class="t tiny"><tbody>
@@ -788,6 +809,8 @@ C2F00000 = 1 10000101 111000.. = -1.111 x 2^6 = -120
 <tr><td class="fa">پاک کردن پایین‌ترین ۱</td><td class="l mw">LR 5,4; BCTR 5,0; NR 4,5</td></tr>
 <tr><td class="fa">جمع ۶۴ بیتی</td><td class="l mw">AL lo; BNO +; A hi,ONE</td></tr>
 <tr><td class="fa">گسترش علامت R3</td><td class="l mw">LA 4,1; MR 2,4</td></tr>
+<tr><td class="fa">نیم‌کلمهٔ بی‌علامت</td><td class="l mw">LH r,X; N r,MASK (F'65535')</td></tr>
+<tr><td class="fa">r −= 2 (بی‌CC)</td><td class="l mw">BCTR r,0; BCTR r,0</td></tr>
 </tbody></table>
 </div>
 

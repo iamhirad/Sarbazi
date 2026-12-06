@@ -833,3 +833,113 @@ def formats360():
             s.text(x + w / 2, y + 34, f"{bits} bits", 8, color="#5b6475")
             x += w
     return s.svg()
+
+
+# ------------------------------------------------------------------ chapters 9-10 (lectures 9 and 10)
+def layout360():
+    """Memory map of example 1 of lecture 9: the two 6-byte boxes, R12 = 6 and the displacements."""
+    s = S(600, 300, "شکل: نقشهٔ حافظهٔ مثال ۱ — دو جعبهٔ ۶ بایتی (شروع و بازگشت)، R12 = 6 و جابه‌جایی هر نماد = نشانی − 6")
+    x, w = 200, 180
+    rows = [("000000", "STM 14,12,12(13)", 22, "#efe8c8", "4 B"),
+            ("000004", "BALR 12,0", 22, "#efe8c8", "2 B"),
+            ("000006", "LA / XR / XR", 26, "#e4edfb", "8 B"),
+            ("00000E", "LOP: A / LA / BCT / ST", 30, "#e4edfb", "16 B"),
+            ("00001E", "LM 14,12,12(13) ; BR 14", 24, "#efe8c8", "6 B"),
+            ("000024", "ARR  DS 100F", 70, "#dff3e6", "400 B"),
+            ("0001B4", "SUM  DC F'0'", 22, "#fff0d0", "4 B")]
+    y = 18
+    ys = {}
+    for addr, lab, h, col, size in rows:
+        s.rect(x, y, w, h, col, BLUE, rx=0, sw=1.1)
+        s.text(x + w / 2, y + h / 2, lab, 10.5, family="JBMono")
+        s.text(x - 8, y + 1, addr, 9.5, anchor="end", family="JBMono", color="#5b6475")
+        s.text(x + w + 6, y + h / 2, size, 9, anchor="start", color="#5b6475")
+        ys[addr] = y
+        y += h
+    s.text(x - 8, y + 1, "0001B8", 9.5, anchor="end", family="JBMono", color="#5b6475")
+    # brackets for the two 6-byte boxes
+    for top, bot, lab in ((ys["000000"], ys["000006"], "6 bytes: base register"), (ys["00001E"], ys["000024"], "6 bytes: return to OS")):
+        s.line([(x - 56, top + 1), (x - 60, top + 1), (x - 60, bot - 1), (x - 56, bot - 1)], color="#9a6200", sw=1.2, end=False)
+        s.text(x - 66, (top + bot) / 2, lab, 9, anchor="end", color="#9a6200")
+    # R12 arrow
+    yr = ys["000006"]
+    s.rect(480, yr - 12, 110, 24, "#fdeeee", RED, rx=3)
+    s.text(535, yr, "R12 = 000006", 10.5, color=RED, weight=700, family="JBMono")
+    s.arrow(480, yr, x + w + 2, yr, color=RED)
+    # displacements
+    for addr, txt in (("00000E", "LOP: 00E − 006 = 008"), ("000024", "ARR: 024 − 006 = 01E"), ("0001B4", "SUM: 1B4 − 006 = 1AE")):
+        yy = ys[addr]
+        s.text(430, yy + 14 + (20 if addr == "000024" else 0), txt, 10, anchor="start", family="JBMono", color=GREEN)
+    s.text(x + w / 2, y + 22, "USING *,12  ⇒  every symbol = (R12) + D", 10.5, color="#0f2a57", family="JBMono")
+    return s.svg()
+
+
+def saveconv360():
+    """OS/360 linkage: the OS calls the program with BALR 14,15; R13 points to an 18-word save area."""
+    s = S(600, 330, "شکل: قرارداد پیوند OS/360 — سیستم‌عامل برنامه را مثل یک زیربرنامه صدا می‌زند؛ STM ثبات‌ها را در ناحیهٔ ذخیره‌ای که R13 نشان می‌دهد می‌گذارد و LM آن‌ها را برمی‌گرداند")
+    # caller
+    s.box(10, 20, 150, 62, "OS (caller)", 12, fill="#f3f5f9", sub="BALR 14,15")
+    s.text(12, 100, "R15 = entry, R14 = return", 9.5, anchor="start", color="#5b6475")
+    s.text(12, 114, "R13 = save area", 9.5, anchor="start", color="#5b6475")
+    # program
+    s.rect(200, 20, 170, 140, "#e4edfb", BLUE, rx=4)
+    s.text(285, 34, "program", 11.5, weight=700)
+    for k, t in enumerate(("STM 14,12,12(13)", "BALR 12,0", "USING *,12", "…  body  …", "LM 14,12,12(13)", "BR 14")):
+        s.text(285, 56 + k * 17, t, 10, family="JBMono", color="#9a6200" if k in (0, 1, 4, 5) else "#1d2433")
+    s.arrow(160, 45, 198, 45)
+    s.line([(200, 150), (150, 150), (150, 84)], color=GREEN)
+    s.text(160, 172, "BR 14: back to OS", 9, color=GREEN)
+    # save area
+    x0, y0, cw, ch = 430, 22, 150, 15.5
+    labels = ["(unused)", "back chain", "forward chain", "R14", "R15", "R0", "R1", "R2", "R3", "R4", "R5", "R6", "R7", "R8",
+              "R9", "R10", "R11", "R12"]
+    for k, lab in enumerate(labels):
+        col = "#fff0d0" if k >= 3 else "#f3f5f9"
+        s.rect(x0, y0 + k * ch, cw, ch, col, "#9aa3b5", rx=0, sw=0.8)
+        s.text(x0 + cw / 2, y0 + k * ch + ch / 2 + 0.5, lab, 9, family="JBMono")
+        s.text(x0 - 4, y0 + k * ch + ch / 2 + 0.5, f"+{4 * k}", 8.5, anchor="end", color="#5b6475", family="JBMono")
+    s.text(x0 + cw / 2, y0 + 18 * ch + 12, "save area: 18 words = 72 bytes", 9.5, color="#5b6475")
+    s.rect(400, y0 - 2, 0.1, 0.1, "#fff", "#fff")
+    s.text(392, y0 - 10, "R13 →", 10, anchor="end", color=RED, weight=700, family="JBMono")
+    s.line([(394, y0 - 10), (x0 - 2, y0 + 2)], color=RED, sw=1.2)
+    # STM bracket
+    ya, yb = y0 + 3 * ch, y0 + 18 * ch
+    s.line([(x0 + cw + 4, ya), (x0 + cw + 9, ya), (x0 + cw + 9, yb), (x0 + cw + 4, yb)], color="#9a6200", sw=1.2, end=False)
+    s.text(x0 + cw + 13, (ya + yb) / 2, "15 regs", 9, anchor="start", color="#9a6200", rot=90)
+    s.line([(370, 56), (x0 - 2, ya + 4)], color="#9a6200", sw=1.2, dash="4 3")
+    s.text(285, 186, "12(13) = address (R13) + 12", 10, family="JBMono", color="#0f2a57")
+    s.text(285, 204, "R14, R15, R0, …, R12 (wraps around)", 10, family="JBMono", color="#0f2a57")
+    s.text(285, 222, "R13 itself is not saved: it points here", 10, color="#0f2a57")
+    return s.svg()
+
+
+def signext360():
+    """Sign extension of a half-word (LH / AH / SH / CH / MH) and truncation by STH."""
+    s = S(600, 250, "شکل: گسترش علامت — LH بیت ۱۵ نیم‌کلمه را در ۱۶ بیت بالای ثبات کپی می‌کند؛ STH فقط ۱۶ بیت پایین ثبات را می‌نویسد")
+    def bits(x, y, groups, cols, cw=13):
+        k = 0
+        for g, col in zip(groups, cols):
+            for ch in g:
+                s.rect(x + k * cw, y, cw, 18, col, "#9aa3b5", rx=0, sw=0.6)
+                s.text(x + k * cw + cw / 2, y + 9.5, ch, 9.5, family="JBMono")
+                k += 1
+        return x + k * cw
+    # LH example: FF85
+    s.text(20, 40, "memory half-word  FF85h (= −123)", 10.5, anchor="start", weight=700)
+    bits(372, 30, ["1111111110000101"], ["#e4edfb"])
+    s.text(20, 78, "register after LH  FFFFFF85h", 10.5, anchor="start", weight=700)
+    bits(164, 86, ["1111111111111111", "1111111110000101"], ["#fdeeee", "#e4edfb"])
+    s.arrow(378, 49, 175, 84, color=RED)
+    s.text(200, 36, "copy bit 15 (sign) into bits 31…16", 9.5, anchor="start", color=RED)
+    s.line([(476, 49), (476, 84)], color=BLUE)
+    # positive example
+    s.text(20, 128, "0085h (= +133) ⇒ 00000085h ; 8000h (= −32768) ⇒ FFFF8000h ; 7FFFh ⇒ 00007FFFh", 10, anchor="start",
+           family="JBMono", color="#3c4556")
+    # STH example
+    s.text(20, 160, "register 00011170h (= 70000)", 10.5, anchor="start", weight=700)
+    bits(164, 168, ["0000000000000001", "0001000101110000"], ["#f3f5f9", "#dff3e6"])
+    s.text(20, 214, "after STH: memory 1170h (= 4464!)", 10.5, anchor="start", weight=700)
+    bits(372, 222, ["0001000101110000"], ["#dff3e6"])
+    s.arrow(476, 187, 476, 220, color=GREEN)
+    s.text(268, 205, "bits 31…16 are simply dropped", 9.5, color="#9a6200")
+    return s.svg()

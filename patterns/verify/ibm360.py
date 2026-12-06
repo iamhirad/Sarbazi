@@ -1,11 +1,16 @@
 """IBM System/360 model for the course: a two-pass assembler (START/END/USING/DC/DS/EQU, base-displacement
-resolution, RR/RX/RS/SI/SS formats) and a simulator of the RR/RX instructions taught in lectures 6-8.
+resolution, RR/RX/RS/SI/SS formats) and a simulator of the RR/RX instructions taught in lectures 6-10
+(lecture 10 adds the half-word RX instructions LH, STH, AH, SH, MH and CH).
 
 Condition code follows the COURSE convention (lecture 7):
   arithmetic / logical-bitwise / multiply / divide : 00 result = 0, 01 result < 0, 10 result > 0, 11 overflow
   add/subtract logical (unsigned)                  : 00 result = 0, 10 result != 0, 11 carry / borrow
   compare                                          : 00 equal, 01 first < second, 10 first > second
-  LR, L, ST, LA, BCT, BCTR, BALR do not change CC.
+  LR, L, ST, LA, BCT, BCTR, BALR, LH, STH do not change CC.
+Half-words (lecture 10): LH/AH/SH/CH sign-extend the 16-bit operand to 32 bits; STH stores bits 15-0 of r1;
+  MH follows the slide: r1 <- (r1)15-0 x M_HW (16 x 16 -> 32 bits) and sets CC like an arithmetic result
+  (real hardware multiplies the whole 32-bit r1, keeps the low 32 bits and leaves CC unchanged).
+  The effective address of a half-word must be even.
 """
 import re
 
@@ -14,7 +19,8 @@ RR = {"LR": 0x18, "LCR": 0x13, "LNR": 0x11, "LPR": 0x10, "AR": 0x1A, "SR": 0x1B,
       "ALR": 0x1E, "SLR": 0x1F, "NR": 0x14, "OR": 0x16, "XR": 0x17, "CR": 0x19, "CLR": 0x15, "BCTR": 0x06,
       "BCR": 0x07, "BALR": 0x05}
 RX = {"L": 0x58, "ST": 0x50, "A": 0x5A, "S": 0x5B, "M": 0x5C, "D": 0x5D, "AL": 0x5E, "SL": 0x5F, "C": 0x59,
-      "CL": 0x55, "N": 0x54, "O": 0x56, "X": 0x57, "LA": 0x41, "BCT": 0x46, "BC": 0x47}
+      "CL": 0x55, "N": 0x54, "O": 0x56, "X": 0x57, "LA": 0x41, "BCT": 0x46, "BC": 0x47,
+      "LH": 0x48, "STH": 0x40, "AH": 0x4A, "SH": 0x4B, "MH": 0x4C, "CH": 0x49}
 RS = {"LM": 0x98, "STM": 0x90, "SLL": 0x89, "SRL": 0x88}
 SI = {"MVI": 0x92, "OI": 0x96, "NI": 0x94, "XI": 0x97, "CLI": 0x95}
 SS1 = {"MVC": 0xD2, "OC": 0xD6, "NC": 0xD4, "XC": 0xD7, "CLC": 0xD5}
@@ -515,6 +521,27 @@ class CPU:
                 return
             if op == 0x50:
                 self.wr(ea, R[r1])
+                return
+            if op == 0x40:                               # STH: low half-word of r1
+                self.wr(ea, R[r1] & 0xFFFF, 2)
+                return
+            if op in (0x48, 0x4A, 0x4B, 0x4C, 0x49):     # half-word operand, sign-extended
+                h = self.rd(ea, 2)
+                h = h - 0x10000 if h & 0x8000 else h
+                a = s32(R[r1])
+                if op == 0x48:
+                    R[r1] = h & M32
+                elif op == 0x4A:
+                    R[r1] = self.set_arith(a + h)
+                elif op == 0x4B:
+                    R[r1] = self.set_arith(a - h)
+                elif op == 0x4C:
+                    lo = R[r1] & 0xFFFF
+                    p = (lo - 0x10000 if lo & 0x8000 else lo) * h
+                    R[r1] = p & M32
+                    self.cc = cc_signed(p)
+                else:
+                    self.cc = 0 if a == h else 1 if a < h else 2
                 return
             m = self.rd(ea)
             a = s32(R[r1])

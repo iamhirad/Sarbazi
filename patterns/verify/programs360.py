@@ -1,7 +1,7 @@
-"""Solved IBM 360 programs used in the notes (chapters 6-8), the catalog and the patterns sheet, with tests."""
+"""Solved IBM 360 programs used in the notes (chapters 6-10), the catalog and the patterns sheet, with tests."""
 import random
 
-from ibm360 import CPU, assemble, s32
+from ibm360 import CPU, Halt, assemble, s32
 
 P360 = {}
 
@@ -385,18 +385,443 @@ N        DC    F'6'
 F        DS    F
          END   BEGIN""")
 
+# ====================================================================== lecture 9: arrays and sorting
+# The slides leave two 6-byte boxes: "define R12 as base register and set it to 6" and "return to OS".
+# The standard OS/360 linkage fills them exactly: STM 14,12,12(13) + BALR 12,0 (R12 = 6) and LM 14,12,12(13) + BR 14.
+prog("l9sum", "مثال ۱ اسلاید: جمع ۱۰۰ عنصر آرایه با اندیس و BCT", """
+ADD      START 0
+         STM   14,12,12(13)   ذخیرهٔ ثبات‌های سیستم‌عامل
+         BALR  12,0           R12 = 6
+         USING *,12
+         LA    2,100          شمارنده = 100
+         XR    3,3            اندیس = 0
+         XR    4,4            جمع = 0
+LOP      A     4,ARR(3)       جمع += ARR[i]
+         LA    3,4(3)         اندیس += 4
+         BCT   2,LOP          ۱۰۰ بار
+         ST    4,SUM
+         LM    14,12,12(13)   بازیابی ثبات‌ها
+         BR    14             بازگشت به سیستم‌عامل
+ARR      DS    100F
+SUM      DC    F'0'
+         END   ADD""")
+
+prog("l9sum2", "مثال ۱+ اسلاید: جمع از آخر به اول با یک ثبات کمتر", """
+ADD      START 0
+         STM   14,12,12(13)
+         BALR  12,0
+         USING *,12
+         LA    2,400          R2 = 400 (فاصلهٔ بعد از آخرین عنصر)
+         XR    4,4            جمع = 0
+LOP      A     4,ARR-4(2)     جمع += ARR[R2/4 − 1]
+         S     2,N4           R2 −= 4 و CC
+         BNZ   LOP            تا R2 = 0
+         ST    4,SUM
+         LM    14,12,12(13)
+         BR    14
+ARR      DS    100F
+SUM      DS    F
+N4       DC    F'4'
+         END   ADD""")
+
+prog("l9sel", "مثال ۲ اسلاید: مرتب‌سازی انتخابی (تعویضی) با دو اندیس", """
+SORT1    START 0
+         STM   14,12,12(13)
+         BALR  12,0
+         USING *,12
+         LA    2,99           شمارندهٔ بیرونی = 99
+         XR    6,6            اندیس بیرونی i = 0
+LOP2     LA    7,4(6)         اندیس درونی j = i + 1
+         LR    3,2            شمارندهٔ درونی = تعداد jها
+LOP1     L     4,ARR(6)       R4 = ARR[i]
+         L     5,ARR(7)       R5 = ARR[j]
+         CR    4,5
+         BL    OUT            ARR[i] < ARR[j]: کاری نکن
+         ST    4,ARR(7)       جابه‌جایی ARR[i] و ARR[j]
+         ST    5,ARR(6)
+OUT      LA    7,4(7)         j++
+         BCT   3,LOP1
+         LA    6,4(6)         i++
+         BCT   2,LOP2
+         LM    14,12,12(13)
+         BR    14
+ARR      DS    100F
+         END   SORT1""")
+
+prog("l9sel2", "مثال ۲+ اسلاید: مرتب‌سازی انتخابی با اشاره‌گر", """
+SORT1    START 0
+         STM   14,12,12(13)
+         BALR  12,0
+         USING *,12
+         LA    2,ARR+396      R2 = نشانی آخرین عنصر
+         LA    6,ARR          اشاره‌گر بیرونی p
+LOP2     LA    7,4(6)         اشاره‌گر درونی q = p + 4
+LOP1     L     4,0(6)         R4 = *p
+         C     4,0(7)         مقایسه با *q در حافظه
+         BL    OUT
+         L     5,0(7)         جابه‌جایی *p و *q
+         ST    4,0(7)
+         ST    5,0(6)
+OUT      LA    7,4(7)         q += 4
+         CR    7,2
+         BNP   LOP1           تا q ≤ آخر
+         LA    6,4(6)         p += 4
+         CR    6,2
+         BL    LOP2           تا p < آخر
+         LM    14,12,12(13)
+         BR    14
+ARR      DS    100F
+         END   SORT1""")
+
+prog("l9bub", "مثال ۳ اسلاید: مرتب‌سازی حبابی با اندیس", """
+SORT2    START 0
+         STM   14,12,12(13)
+         BALR  12,0
+         USING *,12
+         LA    2,99           تعداد گذرها = 99
+LOP2     XR    6,6            اندیس = 0 در شروع هر گذر
+         LR    3,2            تعداد مقایسه‌های این گذر
+LOP1     L     4,ARR(6)       ARR[k]
+         L     5,ARR+4(6)     ARR[k+1]
+         CR    4,5
+         BL    OUT            مرتب‌اند
+         ST    4,ARR+4(6)     جابه‌جایی دو همسایه
+         ST    5,ARR(6)
+OUT      LA    6,4(6)         k++
+         BCT   3,LOP1
+         BCT   2,LOP2
+         LM    14,12,12(13)
+         BR    14
+ARR      DS    100F
+         END   SORT2""")
+
+BUB2_SLIDE = """
+SORT2    START 0
+         STM   14,12,12(13)
+         BALR  12,0
+         USING *,12
+         LA    6,ARR+396      R6 = انتهای ناحیهٔ نامرتب
+LOP2     LA    3,ARR          p = ابتدای آرایه
+LOP1     L     4,0(3)         *p
+         L     5,4(3)         *(p+4)
+         CR    4,5
+         BL    OUT
+         ST    4,4(3)         جابه‌جایی دو همسایه
+         ST    5,0(3)
+OUT      LA    3,4(3)         p += 4
+         CR    3,6
+         BNE   LOP1           تا p = انتها
+         S     6,FOUR         انتها یک خانه عقب
+         CR    3,6
+         BNE   LOP2
+         LM    14,12,12(13)
+         BR    14
+FOUR     DC    F'4'
+ARR      DS    100F
+         END   SORT2"""
+prog("l9bub2slide", "مثال ۳+ اسلاید (همان‌طور که در اسلاید آمده؛ شرط پایان غلط)", BUB2_SLIDE)
+prog("l9bub2", "مثال ۳+ اسلاید، اصلاح‌شده: مرتب‌سازی حبابی با اشاره‌گر", BUB2_SLIDE.replace(
+    "         S     6,FOUR         انتها یک خانه عقب\n",
+    "         S     6,FOUR         انتها یک خانه عقب\n         LA    3,ARR          اصلاح: R3 = ابتدای آرایه\n"))
+
+prog("l9gnome", "مثال ۴ اسلاید: مرتب‌سازی Gnome با اندیس و نگهبان", """
+SORT3    START 0
+         STM   14,12,12(13)
+         BALR  12,0
+         USING *,12
+         LA    3,396          اندیس آخرین عنصر
+         XR    2,2            اندیس k = 0
+LOP      L     4,ARR(2)       ARR[k]
+         C     4,ARR+4(2)     مقایسه با ARR[k+1]
+         BC    B'1101',OUT    = BNH: مرتب‌اند
+         L     5,ARR+4(2)     جابه‌جایی
+         ST    4,ARR+4(2)
+         ST    5,ARR(2)
+         S     2,FOUR         یک قدم عقب
+         B     LOP
+OUT      LA    2,4(2)         یک قدم جلو
+         CR    2,3
+         BNE   LOP
+         LM    14,12,12(13)
+         BR    14
+         DC    X'80000000'    نگهبان: کوچک‌ترین عدد، درست قبل از ARR
+ARR      DS    100F
+FOUR     DC    F'4'
+         END   SORT3""")
+
+prog("l9gnome2", "مثال ۴+ اسلاید: مرتب‌سازی Gnome با اشاره‌گر و S 2,EIGHT", """
+SORT3    START 0
+         STM   14,12,12(13)
+         BALR  12,0
+         USING *,12
+         LA    2,ARR          اشاره‌گر p = &ARR[0]
+         LA    3,ARR+396      نشانی آخرین عنصر
+LOP      L     4,0(2)         *p
+         L     5,4(2)         *(p+4)
+         CR    4,5
+         BNH   OUT            مرتب‌اند: جلو برو
+         ST    4,4(2)         جابه‌جایی
+         ST    5,0(2)
+         S     2,EIGHT        ۸ عقب؛ با LA زیر روی‌هم ۴ عقب
+OUT      LA    2,4(2)         p += 4
+         CR    2,3
+         BNE   LOP
+         LM    14,12,12(13)
+         BR    14
+         DC    X'80000000'    نگهبان
+ARR      DS    100F
+EIGHT    DC    F'8'
+         END   SORT3""")
+
+prog("l9min", "تمرین ۹: مرتب‌سازی انتخابی واقعی (یک جابه‌جایی در هر گذر)", """
+SELMIN   START 0
+         STM   14,12,12(13)
+         BALR  12,0
+         USING *,12
+         LA    2,99           تعداد گذرها
+         XR    6,6            i (بایتی)
+LOP2     LR    8,6            m = i: اندیس کمینه
+         L     9,ARR(6)       R9 = کمینهٔ جاری
+         LA    7,4(6)         j = i + 1
+         LR    3,2
+LOP1     C     9,ARR(7)
+         BNH   NEXT           کمینه ≤ ARR[j]
+         L     9,ARR(7)       کمینهٔ جدید
+         LR    8,7            m = j
+NEXT     LA    7,4(7)
+         BCT   3,LOP1
+         L     4,ARR(6)       جابه‌جایی ARR[i] و ARR[m]
+         ST    9,ARR(6)
+         ST    4,ARR(8)
+         LA    6,4(6)
+         BCT   2,LOP2
+         LM    14,12,12(13)
+         BR    14
+ARR      DS    100F
+         END   SELMIN""")
+
+prog("l9bubflag", "تمرین ۹: حبابی با پرچم توقف زودهنگام", """
+BUBFLG   START 0
+         STM   14,12,12(13)
+         BALR  12,0
+         USING *,12
+         LA    2,99           حداکثر ۹۹ گذر
+LOP2     XR    6,6            اندیس = 0
+         XR    8,8            پرچم = 0: هنوز جابه‌جایی نشده
+         LR    3,2
+LOP1     L     4,ARR(6)
+         L     5,ARR+4(6)
+         CR    4,5
+         BNH   OUT            ≤ : مرتب‌اند (برابرها جابه‌جا نمی‌شوند)
+         ST    4,ARR+4(6)
+         ST    5,ARR(6)
+         LA    8,1            پرچم = 1
+OUT      LA    6,4(6)
+         BCT   3,LOP1
+         OR    8,8            فقط برای تنظیم CC
+         BZ    DONE           گذر بدون جابه‌جایی: آرایه مرتب است
+         BCT   2,LOP2
+DONE     LM    14,12,12(13)
+         BR    14
+ARR      DS    100F
+         END   BUBFLG""")
+
+prog("l9ins", "تمرین ۹: مرتب‌سازی درجی", """
+INSERT   START 0
+         STM   14,12,12(13)
+         BALR  12,0
+         USING *,12
+         LA    6,4            i = 1 (بایتی)
+         LA    2,99           ۹۹ عنصر برای درج
+LOP2     L     4,ARR(6)       key = ARR[i]
+         LR    7,6            j = i
+LOP1     L     5,ARR-4(7)     ARR[j−1]
+         CR    5,4
+         BNH   PUT            ARR[j−1] ≤ key: جای key همین‌جاست
+         ST    5,ARR(7)       ARR[j] = ARR[j−1]
+         S     7,FOUR         j−−
+         BNZ   LOP1           تا j = 0
+PUT      ST    4,ARR(7)       ARR[j] = key
+         LA    6,4(6)
+         BCT   2,LOP2
+         LM    14,12,12(13)
+         BR    14
+FOUR     DC    F'4'
+ARR      DS    100F
+         END   INSERT""")
+
+# ====================================================================== lecture 10: half-words
+prog("l10sorth", "مثال اسلاید: مرتب‌سازی انتخابی ۱۰۰ نیم‌کلمه", """
+SORTH    START 0
+         STM   14,12,12(13)
+         BALR  12,0
+         USING *,12
+         LA    2,99           شمارندهٔ بیرونی
+         XR    6,6            اندیس بیرونی (بایتی)
+LOP2     LA    7,2(6)         اندیس درونی = بیرونی + 2
+         LR    3,2
+LOP1     LH    4,ARR(6)       R4 = ARR[i] با گسترش علامت
+         CH    4,ARR(7)       مقایسه با ARR[j]
+         BL    OUT
+         LH    5,ARR(7)       جابه‌جایی دو نیم‌کلمه
+         STH   4,ARR(7)
+         STH   5,ARR(6)
+OUT      LA    7,2(7)         j++ (گام ۲ بایت)
+         BCT   3,LOP1
+         LA    6,2(6)         i++
+         BCT   2,LOP2
+         LM    14,12,12(13)
+         BR    14
+ARR      DS    100H
+         END   SORTH""")
+
+prog("l10sumh", "تمرین ۱۰: جمع ۱۰۰ نیم‌کلمه در یک کلمه (AH)", """
+SUMH     START 0
+         STM   14,12,12(13)
+         BALR  12,0
+         USING *,12
+         LA    2,100          شمارنده
+         XR    3,3            اندیس بایتی
+         XR    4,4            جمع ۳۲ بیتی
+LOP      AH    4,ARR(3)       جمع += ARR[i] (گسترش علامت)
+         LA    3,2(3)         گام ۲
+         BCT   2,LOP
+         ST    4,SUM
+         LM    14,12,12(13)
+         BR    14
+ARR      DS    100H
+SUM      DS    F
+         END   SUMH""")
+
+prog("l10maxh", "تمرین ۱۰: بیشینهٔ آرایهٔ نیم‌کلمه‌ای (LH، CH، STH)", """
+MAXH     START 0
+         STM   14,12,12(13)
+         BALR  12,0
+         USING *,12
+         LH    4,ARR          max = ARR[0]
+         LA    3,2            اندیس ARR[1]
+         LA    2,99
+LOP      CH    4,ARR(3)
+         BNL   NEXT           max ≥ ARR[i]
+         LH    4,ARR(3)       بیشینهٔ جدید
+NEXT     LA    3,2(3)
+         BCT   2,LOP
+         STH   4,MAX
+         LM    14,12,12(13)
+         BR    14
+ARR      DS    100H
+MAX      DS    H
+         END   MAXH""")
+
+prog("l10sat", "تمرین ۱۰: تبدیل کلمه به نیم‌کلمه با اشباع", """
+SAT      START 0
+         STM   14,12,12(13)
+         BALR  12,0
+         USING *,12
+         LA    2,10           ۱۰ عنصر
+         XR    6,6            اندیس کلمه‌ای (گام ۴)
+         XR    7,7            اندیس نیم‌کلمه‌ای (گام ۲)
+LOP      L     4,W(6)         R4 = W[i]
+         CH    4,HMAX
+         BNH   NOTBIG
+         LH    4,HMAX         بزرگ‌تر از 32767 ⇐ 32767
+NOTBIG   CH    4,HMIN
+         BNL   STORE
+         LH    4,HMIN         کوچک‌تر از −32768 ⇐ −32768
+STORE    STH   4,H(7)
+         LA    6,4(6)
+         LA    7,2(7)
+         BCT   2,LOP
+         LM    14,12,12(13)
+         BR    14
+HMAX     DC    H'32767'
+HMIN     DC    H'-32768'
+W        DC    F'5',F'-7',F'40000',F'-40000',F'32767'
+         DC    F'-32768',F'32768',F'100000',F'0',F'-1'
+H        DS    10H
+         END   SAT""")
+
+prog("l10dot", "تمرین ۱۰: ضرب داخلی دو بردار نیم‌کلمه‌ای (LH، MH)", """
+DOT      START 0
+         STM   14,12,12(13)
+         BALR  12,0
+         USING *,12
+         LA    2,8            ۸ مؤلفه
+         XR    3,3            اندیس بایتی
+         XR    6,6            جمع
+LOP      LH    5,U(3)         R5 = U[i]
+         MH    5,V(3)         R5 = U[i] × V[i] (r1 فرد هم مجاز)
+         AR    6,5            جمع += حاصل‌ضرب
+         LA    3,2(3)
+         BCT   2,LOP
+         ST    6,DOTP
+         LM    14,12,12(13)
+         BR    14
+U        DC    H'3',H'-2',H'100',H'7',H'0',H'-300',H'25',H'1000'
+V        DC    H'4',H'5',H'-6',H'200',H'9',H'-300',H'-4',H'1000'
+DOTP     DS    F
+         END   DOT""")
+
+prog("l10bubh", "تمرین ۱۰: حبابی نیم‌کلمه‌ای با اشاره‌گر و BCTR", """
+BUBH     START 0
+         STM   14,12,12(13)
+         BALR  12,0
+         USING *,12
+         LA    6,ARR+198      انتهای ناحیهٔ نامرتب (آخرین نیم‌کلمه)
+LOP2     LA    3,ARR          p = ابتدای آرایه
+LOP1     LH    4,0(3)
+         LH    5,2(3)
+         CR    4,5
+         BNH   OUT
+         STH   4,2(3)
+         STH   5,0(3)
+OUT      LA    3,2(3)         p += 2
+         CR    3,6
+         BNE   LOP1
+         BCTR  6,0            انتها −= 2 با دو BCTR
+         BCTR  6,0
+         LA    3,ARR
+         CR    3,6
+         BNE   LOP2           تا انتها = ابتدا
+         LM    14,12,12(13)
+         BR    14
+ARR      DS    100H
+         END   BUBH""")
+
+
 ARR = [5, -2, 7, 10, 0, 3, -8, 1, 4, 6]
 
 
-def run(pid, patch=None):
-    title, src = P360[pid]
-    a = assemble(src)
+SAVE, RET = 0xF000, 0xFF00      # OS save area (R13) and return address (R14) holding an EOJ (SVC 14)
+
+
+def run(pid, patch=None, src=None, maxsteps=200000):
+    title, src0 = P360[pid]
+    a = assemble(src or src0)
     cpu = CPU(a.image)
+    if "STM   14,12,12(13)" in (src or src0):     # OS linkage of lectures 9-10: called by the OS with BALR 14,15
+        cpu.R[13], cpu.R[14] = SAVE, RET
+        cpu.mem[RET], cpu.mem[RET + 1] = 0x0A, 0x0E
     if patch:
         patch(a, cpu)
     if a.entry is not None:
-        cpu.run(a.entry)
+        cpu.run(a.entry, maxsteps)
     return a, cpu
+
+
+def put_words(a, cpu, name, vals):
+    for k, v in enumerate(vals):
+        cpu.wr(a.sym[name][0] + 4 * k, v)
+
+
+def put_halves(a, cpu, name, vals):
+    for k, v in enumerate(vals):
+        cpu.wr(a.sym[name][0] + 2 * k, v, 2)
+
+
+def half(a, cpu, name, k=0):
+    v = cpu.rd(a.sym[name][0] + 2 * k, 2)
+    return v - 0x10000 if v & 0x8000 else v
 
 
 def word(a, cpu, name, k=0):
@@ -500,6 +925,63 @@ def run_programs360(verbose=True):
     a, c = run("fact")
     assert word(a, c, "F") == 720
     R["fact"] = "6! = 720"
+
+    # ---------------- lectures 9-10: every sort on 100-element arrays (random, sorted, reversed, equal, duplicates,
+    # extreme values); the OS linkage must give back R2..R12 unchanged (here all 0) and return through R14
+    rnd = random.Random(9)
+    base = [rnd.randint(-1000, 1000) for _ in range(100)]
+    words = [base, sorted(base), sorted(base, reverse=True), [7] * 100, [rnd.randint(-3, 3) for _ in range(100)],
+             [rnd.choice([-2 ** 31, 2 ** 31 - 1, 0, -1, 1]) for _ in range(100)]]
+    for pid in ("l9sum", "l9sum2"):
+        for vals in words[:3] + [[1000000] * 100]:
+            a, c = run(pid, lambda a, c, v=vals: put_words(a, c, "ARR", v))
+            assert word(a, c, "SUM") == sum(vals), pid
+            assert c.R[12] == 0 and c.pc == RET, pid
+    a, c = run("l9sum", lambda a, c: put_words(a, c, "ARR", list(range(1, 101))))
+    assert word(a, c, "SUM") == 5050 and c.steps == 308
+    R["l9sum"] = "ARR = 1..100 ⇒ SUM = 5050 (۳۰۸ دستور اجرا شد)"
+    a, c = run("l9sum2", lambda a, c: put_words(a, c, "ARR", list(range(1, 101))))
+    assert word(a, c, "SUM") == 5050 and c.steps == 307
+    R["l9sum2"] = "ARR = 1..100 ⇒ SUM = 5050 (۳۰۷ دستور)"
+    sorts = ("l9sel", "l9sel2", "l9bub", "l9bub2", "l9gnome", "l9gnome2", "l9min", "l9bubflag", "l9ins")
+    for pid in sorts:
+        for vals in words:
+            a, c = run(pid, lambda a, c, v=vals: put_words(a, c, "ARR", v), maxsteps=400000)
+            assert [word(a, c, "ARR", k) for k in range(100)] == sorted(vals), pid
+            assert c.R[12] == 0 and c.R[13] == SAVE and c.pc == RET, pid
+        R[pid] = "۱۰۰ عنصر: تصادفی، مرتب، وارونه، برابر، تکراری و حدی (−2³¹ و 2³¹−1) ⇒ صعودی"
+    # the descending variant of example 2: only BL -> BH
+    src = P360["l9sel"][1].replace("BL    OUT ", "BH    OUT ")
+    a, c = run("l9sel", lambda a, c: put_words(a, c, "ARR", base), src=src)
+    assert [word(a, c, "ARR", k) for k in range(100)] == sorted(base, reverse=True)
+    # example 3+ exactly as on the slide never returns: after the last pass R6 = ARR but CR 3,6 compares the old end
+    try:
+        run("l9bub2slide", lambda a, c: put_words(a, c, "ARR", base), maxsteps=1000000)
+        raise AssertionError("slide 3+ returned")
+    except Halt as h:
+        assert str(h) == "no EOJ"
+    R["l9bub2slide"] = "برنمی‌گردد: پس از مرتب شدن، R3 از انتهای آرایه رد می‌شود و حافظهٔ بعد از آن را جابه‌جا می‌کند"
+    halves = [rnd.randint(-32768, 32767) for _ in range(100)]
+    hsets = [halves, sorted(halves), sorted(halves, reverse=True), [-1] * 100, [rnd.choice([-32768, 32767, 0]) for _ in range(100)]]
+    for pid in ("l10sorth", "l10bubh"):
+        for vals in hsets:
+            a, c = run(pid, lambda a, c, v=vals: put_halves(a, c, "ARR", v), maxsteps=400000)
+            assert [half(a, c, "ARR", k) for k in range(100)] == sorted(vals), pid
+        R[pid] = "۱۰۰ نیم‌کلمه (تصادفی، مرتب، وارونه، برابر و حدی −32768/32767) ⇒ صعودی"
+    for vals in hsets + [[32767] * 100, [-32768] * 100]:
+        a, c = run("l10sumh", lambda a, c, v=vals: put_halves(a, c, "ARR", v))
+        assert word(a, c, "SUM") == sum(vals)
+        a, c = run("l10maxh", lambda a, c, v=vals: put_halves(a, c, "ARR", v))
+        assert half(a, c, "MAX") == max(vals)
+    R["l10sumh"] = "100 × 32767 ⇒ SUM = 3276700 (بزرگ‌تر از یک نیم‌کلمه، درست در کلمه)"
+    R["l10maxh"] = "بیشینه درست است (با عددهای منفی و −32768)"
+    a, c = run("l10sat")
+    sat = [half(a, c, "H", k) for k in range(10)]
+    assert sat == [5, -7, 32767, -32768, 32767, -32768, 32767, 32767, 0, -1]
+    R["l10sat"] = "H = 5, −7, 32767, −32768, 32767, −32768, 32767, 32767, 0, −1"
+    a, c = run("l10dot")
+    assert word(a, c, "DOTP") == 1090702
+    R["l10dot"] = "U·V = 12 − 10 − 600 + 1400 + 0 + 90000 − 100 + 1000000 = 1090702"
     if verbose:
         print("IBM360 programs verified:", ", ".join(R))
     return R

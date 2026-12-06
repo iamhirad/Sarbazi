@@ -1,4 +1,4 @@
-"""Every example of lectures 6-8 (IBM 360): machine code, result and condition code, checked on the model."""
+"""Every example of lectures 6-10 (IBM 360): machine code, result and condition code, checked on the model."""
 from ibm360 import CCSTR, CPU, assemble, s32
 
 BASES = {12: 0x10000, 11: 0x20000, 10: 0x30000, 9: 0x40000}
@@ -40,6 +40,8 @@ def check(name, line, code, expect=None, **kw):
                 assert cpu.rd(int(k[1:], 16)) == v & 0xFFFFFFFF, (name, line, k)
             elif k.startswith("B"):
                 assert cpu.mem.get(int(k[1:], 16)) == v, (name, line, k)
+            elif k.startswith("H"):
+                assert cpu.rd(int(k[1:], 16), 2) == v & 0xFFFF, (name, line, k, hex(cpu.rd(int(k[1:], 16), 2)))
     CHECKS.append(name)
     return cpu
 
@@ -180,6 +182,51 @@ def run_ibm360_tests(verbose=True):
     check("8 BC4", "         BNO   12(3,4)", "47E3400C", {"PC": 0x50000 + 8 + 12}, regs={3: 0x50000, 4: 8}, cc=2)
     check("8 BCR1", "         BCR   8,7", "0787", {"PC": 0x60000}, regs={7: 0x60000}, cc=0)
     check("8 BCR2", "         BOR   5", "0715", {"PC": 0x8002}, regs={5: 0x60000}, cc=1)
+
+    # ---------------- lecture 10: half-word RX instructions (operand sign-extended, address even)
+    def H(a, v):
+        """A half-word v at address a, given as the aligned word that contains it."""
+        return {a & ~3: (v & 0xFFFF) << 16} if a % 4 == 0 else {a & ~3: v & 0xFFFF}
+    check("10 LH1", "         LH    2,ARRAY(4)", "4824C123", {2: -5}, syms={"ARRAY": 0x10124}, bases={12: 0x10001},
+          regs={4: 2}, mem=H(0x10126, -5))
+    check("10 LH2", "         LH    2,ARRAY", "4820C123", {2: 32767}, syms={"ARRAY": 0x10124}, bases={12: 0x10001},
+          mem=H(0x10124, 0x7FFF))
+    check("10 LH3", "         LH    2,20(4,3)", "48243014", {2: -32768}, regs={3: 0x50000, 4: 2}, mem=H(0x50016, 0x8000))
+    check("10 LH4", "         LH    2,0(5)", "48250000", {2: 0xFFFFFF85}, regs={5: 0x50000}, mem=H(0x50000, 0xFF85))
+    check("10 LH5", "         LH    2,10(,5)", "4820500A", {2: 0x85}, regs={5: 0x50002}, mem=H(0x5000C, 0x0085))
+    check("10 STH1", "         STH   2,ARR(4)", "4024C100", {"H10102": 0x5678, "H10100": 0}, syms={"ARR": 0x10100},
+          regs={2: 0x12345678, 4: 2})
+    check("10 STH2", "         STH   2,ARR", "4020C100", {"H10100": 0xFFFE}, syms={"ARR": 0x10100}, regs={2: -2})
+    check("10 STH3", "         STH   2,20(4,3)", "40243014", {"H50014": 4464}, regs={2: 70000, 3: 0x50000, 4: 0})
+    check("10 STH4", "         STH   6,0(5)", "40650000", {"H50000": 6}, regs={6: 6, 5: 0x50000})
+    check("10 STH5", "         STH   3,10(,5)", "4030500A", {"H5000C": 3}, regs={3: 3, 5: 0x50002})
+    check("10 AH1", "         AH    7,ABS(6)", "4A76B234", {7: 77, "CC": "10"}, syms={"ABS": 0x20234}, regs={6: 0, 7: 200},
+          mem=H(0x20234, -123))
+    check("10 AH2", "         AH    4,5(6,7)", "4A467005", {4: -67, "CC": "01"}, regs={6: 0x30000, 7: 3, 4: -400},
+          mem=H(0x30008, 333))
+    check("10 AH3", "         AH    6,0(10)", "4A6A0000", {6: 0, "CC": "00"}, regs={10: 0x30010, 6: -25}, mem=H(0x30010, 25))
+    check("10 SH1", "         SH    3,AAA(6)", "4B36A0C8", {3: 0x80000000, "CC": "11"}, syms={"AAA": 0x300C8},
+          regs={6: 0, 3: 0x7FFFFFFF}, mem=H(0x300C8, -1))
+    check("10 SH2", "         SH    2,33(7)", "4B270021", {2: -30, "CC": "01"}, regs={7: 0x30003, 2: -10}, mem=H(0x30024, 20))
+    check("10 SH3", "         SH    0,0(1)", "4B010000", {0: 5, "CC": "10"}, regs={1: 0x30100, 0: 5}, mem=H(0x30100, 0))
+    check("10 MH1", "         MH    2,HAM(2)", "4C22C27F", {2: 0xFFFFFFFE, "CC": "01"}, syms={"HAM": 0x10280},
+          bases={12: 0x10001}, regs={2: 2}, mem=H(0x10282, -1))
+    check("10 MH2", "         MH    3,33(7)", "4C370021", {3: -200, "CC": "01"}, regs={7: 0x30003, 3: -10}, mem=H(0x30024, 20))
+    check("10 MH3", "         MH    0,0(10)", "4C0A0000", {0: 105, "CC": "10"}, regs={10: 0x30010, 0: 5}, mem=H(0x30010, 21))
+    check("10 CH1", "         CH    2,HEY(11)", "492BC007", {"CC": "01"}, syms={"HEY": 0x10007}, regs={11: 1, 2: -120},
+          mem=H(0x10008, -100))
+    check("10 CH2", "         CH    4,B'11'(B'10',X'A')", "4942A003", {"CC": "10"}, regs={2: 1, 10: 0x30000, 4: 140},
+          mem=H(0x30004, 33))
+    check("10 CH3", "         CH    2,0(1)", "49210000", {"CC": "00"}, regs={1: 0x30100, 2: 35}, mem=H(0x30100, 35))
+    # traps: CH compares 32 bits with a sign-extended half-word; odd half-word address
+    check("10 CH trap", "         CH    2,0(1)", "49210000", {"CC": "10"}, regs={1: 0x30100, 2: 0xFFFF}, mem=H(0x30100, -1))
+    from ibm360 import Halt
+    try:
+        one("         LH    2,1(5)", regs={5: 0x50000})
+        raise AssertionError("odd half-word address accepted")
+    except Halt as h:
+        assert "specification" in str(h)
+    CHECKS.append("10 LH odd")
     if verbose:
         print("IBM360 slide examples verified:", len(CHECKS))
     return CHECKS
