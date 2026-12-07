@@ -943,3 +943,458 @@ def signext360():
     s.arrow(476, 187, 476, 220, color=GREEN)
     s.text(268, 205, "bits 31…16 are simply dropped", 9.5, color="#9a6200")
     return s.svg()
+
+
+# ------------------------------------------------------------------ chapter 11 (RS: shifts, BXLE/BXH, multiply)
+def _bin(s, x, y):
+    """A small 'bit bucket' (waste bin) centred at x, top at y."""
+    s.raw(f'<path d="M{x - 13},{y} L{x + 13},{y} L{x + 9},{y + 20} L{x - 9},{y + 20} Z" fill="#f3f5f9" stroke="#8892a6" stroke-width="1.2"/>')
+    s.raw(f'<line x1="{x - 16}" y1="{y}" x2="{x + 16}" y2="{y}" stroke="#8892a6" stroke-width="2"/>')
+    s.text(x, y + 30, "bin", 8.5, color="#8892a6")
+
+
+def shift360():
+    """The four single-register shifts and the register-pair shifts."""
+    s = S(600, 372, "شکل: چهار شیفت تک‌ثباتی و شیفت جفت ثبات — شیفت منطقی همیشه 0 وارد می‌کند؛ شیفت حسابی بیت علامت را ثابت نگه می‌دارد (به چپ: 0 وارد می‌شود و اگر بیتی مخالف علامت بیرون برود سرریز است؛ به راست: کپی علامت وارد می‌شود)")
+    x0, w, h = 190, 300, 28
+    rows = [("SLL", "89", "left, logical", False, True), ("SRL", "88", "right, logical", False, False),
+            ("SLA", "8B", "left, arithmetic", True, True), ("SRA", "8A", "right, arithmetic", True, False)]
+    for k, (mn, op, desc, arith, left) in enumerate(rows):
+        y = 18 + k * 66
+        s.text(12, y + 9, f"{mn} r1,D2(B2)", 11.5, anchor="start", weight=700, family="JBMono")
+        s.text(12, y + 26, f"opcode {op}h · {desc}", 9.5, anchor="start", color="#5b6475")
+        if arith:
+            s.rect(x0, y, 26, h, "#fdeeee", RED, rx=0, sw=1.2)
+            s.text(x0 + 13, y + h / 2 + 1, "S", 12, weight=700, color=RED, family="JBMono")
+            s.rect(x0 + 26, y, w - 26, h, FILL, BLUE, rx=0, sw=1.2)
+            s.text(x0 + 26 + (w - 26) / 2, y + h / 2 + 1, "bits 30 … 0", 11, family="JBMono")
+        else:
+            s.rect(x0, y, w, h, FILL, BLUE, rx=0, sw=1.2)
+            s.text(x0 + w / 2, y + h / 2 + 1, "bits 31 … 0", 11, family="JBMono")
+        ym = y + h / 2
+        if left:
+            s.text(x0 + w + 46, ym + 1, "0", 13, weight=700, color=GREEN, family="JBMono")
+            s.arrow(x0 + w + 38, ym, x0 + w + 3, ym, color=GREEN)
+            if arith:
+                s.line([(x0 + 40, y), (x0 + 40, y - 7), (x0 - 40, y - 7), (x0 - 40, y + 4)], color="#8892a6")
+                _bin(s, x0 - 40, y + 6)
+                s.text(x0 + w + 20, y + h + 12, "bit lost ≠ S  ⇒  overflow, CC = 11", 9, color=RED, anchor="end")
+            else:
+                s.arrow(x0 - 3, ym, x0 - 26, ym, color="#8892a6")
+                _bin(s, x0 - 40, ym - 8)
+        else:
+            s.arrow(x0 + w + 3, ym, x0 + w + 28, ym, color="#8892a6")
+            _bin(s, x0 + w + 42, ym - 8)
+            if arith:
+                s.line([(x0 + 13, y + h), (x0 + 13, y + h + 8), (x0 + 40, y + h + 8), (x0 + 40, y + h + 2)], color=RED)
+                s.text(x0 + 46, y + h + 10, "copy of S enters", 9, anchor="start", color=RED)
+            else:
+                s.text(x0 - 40, ym + 1, "0", 13, weight=700, color=GREEN, family="JBMono")
+                s.arrow(x0 - 32, ym, x0 - 3, ym, color=GREEN)
+    # direction hints
+    for k, left in enumerate((True, False, True, False)):
+        y = 18 + k * 66 - 9
+        if left:
+            s.arrow(x0 + 200, y, x0 + 130, y, color=BLUE, sw=1.2)
+        else:
+            s.arrow(x0 + 130, y, x0 + 200, y, color=BLUE, sw=1.2)
+    # register pair
+    y = 286
+    s.text(12, y + 9, "SLDL SRDL SLDA SRDA", 11, anchor="start", weight=700, family="JBMono")
+    s.text(12, y + 26, "opcodes 8D 8C 8F 8E · r1 even", 9.5, anchor="start", color="#5b6475")
+    s.rect(x0, y, w / 2, h, FILL, BLUE, rx=0, sw=1.2)
+    s.rect(x0 + w / 2, y, w / 2, h, "#dff3e6", GREEN, rx=0, sw=1.2)
+    s.text(x0 + w / 4, y + h / 2 + 1, "r1 (even)", 11, family="JBMono")
+    s.text(x0 + 3 * w / 4, y + h / 2 + 1, "r1+1 (odd)", 11, family="JBMono")
+    s.text(x0 + w / 2, y + h + 14, "one 64-bit number: bit 63 = sign (for SLDA / SRDA)", 9.5, color="#5b6475")
+    s.text(300, y + h + 40, "amount = low 6 bits of D2 + (B2)  ·  even opcode = right, odd opcode = left", 10, color="#0f2a57",
+           family="JBMono")
+    return s.svg()
+
+
+def bx360():
+    """Register roles of BXLE / BXH."""
+    s = S(600, 214, "شکل: نقش ثبات‌ها در BXLE و BXH — r1 اندیس، r3 گام و ثبات فرد جفت r3 (یعنی r3|1) حد مقایسه است؛ اگر r3 فرد باشد همان یک ثبات هم گام است و هم حد")
+    def reg(x, y, name, role, col, stroke):
+        s.rect(x, y, 120, 40, col, stroke)
+        s.text(x + 60, y + 14, name, 12, weight=700, family="JBMono")
+        s.text(x + 60, y + 30, role, 9.5, color="#5b6475")
+    reg(20, 30, "r1", "index", "#fff3c4", "#b38f00")
+    reg(190, 30, "r3", "increment", FILL, BLUE)
+    reg(360, 30, "r3 | 1", "comparand (limit)", "#dff3e6", GREEN)
+    s.text(300, 92, "1)  r1 ← (r1) + (r3)", 12, family="JBMono", color="#0f2a57")
+    s.text(300, 114, "2)  compare the new (r1) with (r3|1)", 11, family="JBMono", color="#0f2a57")
+    s.rect(40, 134, 245, 38, "#fdeeee", RED)
+    s.text(162, 147, "BXLE (87h): branch if r1 ≤ limit", 11, weight=700, family="JBMono")
+    s.text(162, 163, "count up: step > 0", 9.5, color="#5b6475")
+    s.rect(315, 134, 245, 38, "#fdeeee", RED)
+    s.text(437, 147, "BXH (86h): branch if r1 > limit", 11, weight=700, family="JBMono")
+    s.text(437, 163, "count down: step < 0", 9.5, color="#5b6475")
+    s.text(300, 194, "r3 even ⇒ step = (r3), limit = (r3+1)    ·    r3 odd ⇒ step = limit = (r3)", 10, color="#5b6475",
+           family="JBMono")
+    return s.svg()
+
+
+def mult360():
+    """Add-and-shift multiplier data path (slide 'Binary Multiplication')."""
+    s = S(600, 262, "شکل: مسیر دادهٔ ضرب‌کنندهٔ جمع و شیفت — در هر گام اگر b0 = 1 باشد DFF:X ← X + A، سپس DFF:X:B یک بیت به راست شیفت می‌خورد و شمارنده یکی کم می‌شود؛ در پایان X:B حاصل‌ضرب ۲n بیتی است")
+    y = 44
+    s.box(30, y, 40, 40, "DFF", 10.5, fill="#fdeeee", stroke=RED, weight=700)
+    s.box(70, y, 150, 40, "X  (n bits)", 12, fill="#fff3c4", stroke="#b38f00", weight=700)
+    s.box(220, y, 150, 40, "B  (n bits)", 12, fill=FILL, stroke=BLUE, weight=700)
+    s.box(450, y, 130, 40, "A  (n bits)", 12, fill="#dff3e6", stroke=GREEN, weight=700)
+    s.text(295, y - 9, "multiplier", 9.5, color="#5b6475")
+    s.text(515, y - 9, "multiplicand", 9.5, color="#5b6475")
+    s.text(145, y - 9, "high half of product", 9.5, color="#5b6475")
+    # shift arrow
+    s.arrow(42, 18, 360, 18, color=BLUE, sw=1.3)
+    s.text(200, 10, "shift right DFF:X:B by 1 bit", 9.5, color=BLUE)
+    # bits leaving B fall into the bin
+    s.arrow(372, y + 20, 392, y + 20, color="#8892a6")
+    _bin(s, 408, y + 12)
+    # adder
+    s.raw('<path d="M100,140 L320,140 L290,184 L130,184 Z" fill="#f3f5f9" stroke="#34507f" stroke-width="1.4"/>')
+    s.text(210, 164, "n-bit adder", 12, weight=700)
+    s.arrow(145, y + 40, 145, 139, color="#b38f00")
+    s.line([(515, y + 40), (515, 116), (280, 116), (280, 139)], color=GREEN)
+    s.line([(210, 184), (210, 206), (14, 206), (14, y + 20), (29, y + 20)], color=RED)
+    s.text(24, 220, "carry : sum  →  DFF : X   (only when b0 = 1)", 9.5, anchor="start", color=RED)
+    # control
+    s.line([(362, y + 40), (362, 160), (428, 160)], color=BLUE)
+    s.text(368, 104, "b0", 10, color=BLUE, weight=700, anchor="start", family="JBMono")
+    s.rect(430, 132, 150, 66, GREY, "#8892a6")
+    s.text(505, 148, "control", 11, weight=700)
+    s.text(505, 166, "counter = n … 0", 9.5, family="JBMono")
+    s.text(505, 182, "Z = 1  ⇒  end", 9.5, family="JBMono")
+    s.text(300, 246, "start: X ← 0, DFF ← 0, A ← multiplicand, B ← multiplier, counter ← n", 10, color="#0f2a57",
+           family="JBMono")
+    return s.svg()
+
+
+# ------------------------------------------------------------------ chapter 12 (characters)
+def charmem360():
+    """Memory map of the slide's byte variables (location counter = 0FFh)."""
+    s = S(600, 262, "شکل: نقشهٔ حافظهٔ متغیرهای بایتی اسلاید (شمارندهٔ مکان = 0FFh) — نویسه‌ها هیچ هم‌ترازی ندارند و پشت سر هم می‌نشینند")
+    mem = {0x102: "F1F2F3F4", 0x106: "04C0B104C0B1", 0x10C: "C8C1D4C8C1D4F3F3F3F3F35C5C5C"}
+    val = {}
+    for a, h in mem.items():
+        for k in range(len(h) // 2):
+            val[a + k] = h[2 * k:2 * k + 2]
+    vars_ = [("VAR1", 0xFF, 3, "#fff3c4", "#b38f00", "DS 3C"), ("VAR2", 0x102, 4, FILL, BLUE, "DC C'1234'"),
+             ("VAR3", 0x106, 6, "#dff3e6", GREEN, "DC 2X'4C0B1'"),
+             ("VAR4", 0x10C, 14, "#fde0e8", "#b5523b", "DC 2C'HAM',5X'F3',C'***'"),
+             ("VAR5", 0x11A, 8, "#ece7f8", "#6b4fa0", "DS 8X")]
+    owner = {}
+    for name, a, n, f, st, _ in vars_:
+        for k in range(n):
+            owner[a + k] = (f, st)
+    x0, y0, cw, ch = 96, 14, 44, 22
+    for r in range(10):
+        base = 0xFC + 4 * r
+        s.text(x0 - 10, y0 + r * ch + ch / 2 + 1, f"{base:06X}h", 10, anchor="end", family="JBMono", color="#5b6475")
+        for k in range(4):
+            a = base + k
+            if a > 0x121:
+                continue
+            f, st = owner.get(a, ("#ffffff", "#c3cad6"))
+            s.rect(x0 + k * cw, y0 + r * ch, cw, ch, f, "#9aa3b5", rx=0, sw=0.7)
+            s.text(x0 + k * cw + cw / 2, y0 + r * ch + ch / 2 + 1, val.get(a, "--"), 10.5, family="JBMono",
+                   color="#1d2433" if a in val else "#9aa3b5")
+    lx = 320
+    s.text(lx, y0 + 4, "Symbol   Address   definition", 10, anchor="start", family="JBMono", weight=700)
+    for i, (name, a, n, f, st, d) in enumerate(vars_):
+        y = y0 + 22 + i * 30
+        s.rect(lx, y, 14, 14, f, st, rx=2)
+        s.text(lx + 22, y + 7.5, f"{name}   {a:06X}h   {d}", 10, anchor="start", family="JBMono")
+        s.text(lx + 22, y + 21, f"{n} bytes: {a:03X}h … {a + n - 1:03X}h", 9, anchor="start", color="#5b6475")
+    s.text(lx, y0 + 186, "X'4C0B1' has 5 hex digits ⇒ a 0 is added on the left", 9.5, anchor="start", color="#9a6200")
+    s.text(lx, y0 + 202, "⇒ 04 C0 B1; the factor 2 repeats it", 9.5, anchor="start", color="#9a6200")
+    s.text(lx, y0 + 222, "C'1234' ⇒ F1 F2 F3 F4 (EBCDIC digits)", 9.5, anchor="start", color="#9a6200")
+    return s.svg()
+
+
+def mvcprop360():
+    """Overlapping MVC: MVC VAR1+1(40),VAR1 propagates the first byte."""
+    s = S(600, 196, "شکل: MVC هم‌پوشان — MVC بایت‌به‌بایت از چپ به راست کپی می‌کند؛ پس هر بایتی که می‌نویسد، منبعِ بایت بعدی می‌شود و بایت اول در کل ناحیه پخش می‌شود")
+    before = ["00", "C0", "F2", "F3", "F4", "F3", "F4", "FF", "FF"]
+    x0, cw, y1, y2, h = 90, 52, 52, 136, 24
+    s.text(20, y1 + h / 2, "before", 10.5, anchor="start", weight=700)
+    s.text(20, y2 + h / 2, "after", 10.5, anchor="start", weight=700)
+    for k, v in enumerate(before):
+        s.rect(x0 + k * cw, y1, cw, h, "#fff3c4" if k == 0 else FILL, "#9aa3b5", rx=0, sw=0.7)
+        s.text(x0 + k * cw + cw / 2, y1 + h / 2 + 1, v, 11, family="JBMono")
+        s.rect(x0 + k * cw, y2, cw, h, "#fff3c4", "#9aa3b5", rx=0, sw=0.7)
+        s.text(x0 + k * cw + cw / 2, y2 + h / 2 + 1, "00", 11, family="JBMono")
+        s.text(x0 + k * cw + cw / 2, y2 + h + 11, f"{0xFF + k:03X}", 8.5, family="JBMono", color="#5b6475")
+    s.text(x0 + 9 * cw + 18, y1 + h / 2, "…", 14)
+    s.text(x0 + 9 * cw + 18, y2 + h / 2, "…", 14)
+    for k in range(4):
+        xa, xb = x0 + k * cw + cw / 2, x0 + (k + 1) * cw + cw / 2
+        s.raw(f'<path d="M{xa},{y1} C{xa + 6},{y1 - 26} {xb - 6},{y1 - 26} {xb},{y1 - 2}" fill="none" stroke="{RED}" stroke-width="1.3"/>')
+        s.arrow(xb - 1, y1 - 7, xb, y1 - 1, color=RED, sw=1.3)
+        s.text((xa + xb) / 2, y1 - 26, f"step {k + 1}", 8.5, color=RED)
+    s.text(x0 + 4 * cw + 70, y1 - 26, "…  40 steps", 9.5, anchor="start", color=RED)
+    s.text(300, y1 + h + 22, "MVC VAR1+1(40),VAR1 :  M[100h + i] ← M[0FFh + i],  i = 0, 1, …, 39  (in this order)", 10,
+           family="JBMono", color="#0f2a57")
+    return s.svg()
+
+
+# ------------------------------------------------------------------ chapter 13 (decimal)
+def _nib(s, x, y, txt, fill, w=22, h=24, color="#1d2433"):
+    s.rect(x, y, w, h, fill, "#9aa3b5", rx=0, sw=0.7)
+    s.text(x + w / 2, y + h / 2 + 1, txt, 11.5, family="JBMono", color=color)
+
+
+def zonedpacked360():
+    """-37084 in zoned and packed decimal, nibble by nibble."""
+    s = S(600, 230, "شکل: عدد ‎−37084 در دو قالب دهدهی — منطقه‌ای: هر رقم یک بایت با نیم‌بایت ناحیه (F)، علامت به‌جای ناحیهٔ بایت آخر؛ فشرده: هر بایت دو رقم و نیم‌بایت آخر علامت (C مثبت، D منفی)")
+    ZF, DF, SF = "#f3f5f9", "#e4edfb", "#fde0e8"
+    s.text(20, 22, "zoned (unpacked) decimal: 5 bytes", 11, anchor="start", weight=700)
+    x = 40
+    for k, d in enumerate("37084"):
+        z = "D" if k == 4 else "F"
+        _nib(s, x, 34, z, SF if k == 4 else ZF, color=RED if k == 4 else "#5b6475")
+        _nib(s, x + 22, 34, d, DF)
+        s.text(x + 22, 70, ["F3", "F7", "F0", "F8", "D4"][k], 9.5, family="JBMono", color="#5b6475")
+        x += 56
+    s.text(330, 40, "zone nibble F (1111)", 10, anchor="start", color="#5b6475")
+    s.text(330, 56, "digit nibble 0…9", 10, anchor="start", color=BLUE)
+    s.text(330, 72, "last zone = sign: C (+), D (−)", 10, anchor="start", color=RED)
+    s.text(20, 110, "packed decimal: 3 bytes", 11, anchor="start", weight=700)
+    x = 40
+    for k, d in enumerate("37084D"):
+        _nib(s, x, 122, d, SF if k == 5 else DF, color=RED if k == 5 else "#1d2433")
+        x += 22 + (12 if k % 2 else 0)
+    for k, b in enumerate(["37", "08", "4D"]):
+        s.text(62 + k * 56, 158, b, 9.5, family="JBMono", color="#5b6475")
+    s.text(330, 128, "two digits per byte", 10, anchor="start", color=BLUE)
+    s.text(330, 144, "sign in the last nibble", 10, anchor="start", color=RED)
+    s.text(330, 160, "n digits ⇒ ⌈(n + 1) / 2⌉ bytes", 10, anchor="start", color="#0f2a57", family="JBMono")
+    s.text(20, 196, "+1374  ⇒  zoned F1 F3 F7 C4  ·  packed 01 37 4C (a leading 0 fills the first nibble)", 10.5, anchor="start",
+           family="JBMono", color="#3c4556")
+    s.text(20, 216, "+374   ⇒  zoned F3 F7 C4 (prints as \"37D\"!)  ·  packed 37 4C", 10.5, anchor="start", family="JBMono",
+           color="#3c4556")
+    return s.svg()
+
+
+def decflow360():
+    """The two ways of decimal computation (slide 'Decimal Numbers Processing')."""
+    s = S(600, 300, "شکل: دو راه محاسبهٔ دهدهی — مستقیم: PACK، دستورهای دهدهی (AP، SP، MP، DP، …)، UNPK؛ غیرمستقیم: PACK و CVB به دودویی، محاسبهٔ دودویی و برگشت با CVD و UNPK")
+    C1, C2, C3 = "#fff3c4", "#e4edfb", "#dff3e6"
+    s.box(20, 20, 150, 48, "input (characters)", 11, fill=C1, stroke="#b38f00", sub="zoned decimal")
+    s.box(225, 20, 150, 48, "packed decimal", 11, fill=C2, stroke=BLUE, sub="2 digits / byte")
+    s.box(430, 20, 150, 48, "binary", 11, fill=C3, stroke=GREEN, sub="register (32 bits)")
+    s.arrow(170, 44, 223, 44)
+    s.text(196, 34, "PACK", 10, weight=700, family="JBMono")
+    s.arrow(375, 44, 428, 44)
+    s.text(402, 34, "CVB", 10, weight=700, family="JBMono")
+    s.box(225, 116, 150, 58, "decimal arithmetic", 11, fill=C2, stroke=BLUE, sub="ZAP AP SP MP DP CP")
+    s.box(430, 116, 150, 58, "binary arithmetic", 11, fill=C3, stroke=GREEN, sub="A S M D AR SR MR DR AH …")
+    s.arrow(300, 68, 300, 114)
+    s.arrow(505, 68, 505, 114)
+    s.box(20, 228, 150, 48, "output (characters)", 11, fill=C1, stroke="#b38f00", sub="zoned + OI X'F0'")
+    s.box(225, 228, 150, 48, "packed result", 11, fill=C2, stroke=BLUE)
+    s.box(430, 228, 150, 48, "binary result", 11, fill=C3, stroke=GREEN)
+    s.arrow(300, 174, 300, 226)
+    s.arrow(505, 174, 505, 226)
+    s.arrow(428, 252, 377, 252)
+    s.text(402, 242, "CVD", 10, weight=700, family="JBMono")
+    s.arrow(223, 252, 172, 252)
+    s.text(196, 242, "UNPK", 10, weight=700, family="JBMono")
+    s.text(300, 200, "direct", 10, color=BLUE, anchor="start", weight=700)
+    s.text(512, 200, "indirect", 10, color=GREEN, anchor="start", weight=700)
+    return s.svg()
+
+
+def pack360():
+    """PACK and UNPK nibble movement."""
+    s = S(600, 236, "شکل: PACK و UNPK — PACK نیم‌بایت‌های ناحیه را دور می‌ریزد و فقط در بایت آخر دو نیم‌بایت را جابه‌جا می‌کند؛ UNPK برعکس، جلوی هر رقم F می‌گذارد. هر دو از راست به چپ کار می‌کنند و اگر جا کم بیاید رقم‌های چپ حذف و اگر جا زیاد باشد با صفر پر می‌شود")
+    ZF, DF, SF = "#f3f5f9", "#e4edfb", "#fde0e8"
+    s.text(20, 20, "PACK NUM1(5),NUM2(4)", 11, anchor="start", weight=700, family="JBMono")
+    # source zoned F1 F2 F3 D4 at x 330..
+    xs = 330
+    for k, (z, d) in enumerate([("F", "1"), ("F", "2"), ("F", "3"), ("D", "4")]):
+        _nib(s, xs + k * 60, 36, z, SF if z == "D" else ZF, color=RED if z == "D" else "#9aa3b5")
+        _nib(s, xs + k * 60 + 22, 36, d, DF)
+    s.text(xs - 10, 48, "NUM2 =", 10.5, anchor="end", family="JBMono")
+    xd = 60
+    res = ["0", "0", "0", "0", "0", "1", "2", "3", "4", "D"]
+    for k, d in enumerate(res):
+        fill = SF if d == "D" else (DF if k >= 5 else "#ffffff")
+        _nib(s, xd + k * 22 + (k // 2) * 8, 104, d, fill, color=RED if d == "D" else ("#1d2433" if k >= 5 else "#9aa3b5"))
+    s.text(xd - 10, 116, "NUM1 =", 10.5, anchor="end", family="JBMono")
+    # arrows digits
+    targets = {0: 5, 1: 6, 2: 7}
+    for k, t in targets.items():
+        x1 = xs + k * 60 + 33
+        x2 = xd + t * 22 + (t // 2) * 8 + 11
+        s.arrow(x1, 60, x2, 102, color=BLUE, sw=1)
+    s.arrow(xs + 3 * 60 + 33, 60, xd + 8 * 22 + 32 + 11, 102, color=BLUE, sw=1)
+    s.arrow(xs + 3 * 60 + 11, 60, xd + 9 * 22 + 32 + 11, 102, color=RED, sw=1)
+    s.text(470, 84, "swap in the last byte", 9.5, anchor="start", color=RED)
+    s.text(150, 140, "zeros on the left", 9.5, color="#9aa3b5")
+    # UNPK
+    s.text(20, 170, "UNPK OUT(5),P(3)   with P = 01 23 4D", 11, anchor="start", weight=700, family="JBMono")
+    x = 330
+    for k, (z, d) in enumerate([("F", "0"), ("F", "1"), ("F", "2"), ("F", "3"), ("D", "4")]):
+        _nib(s, x + k * 52, 186, z, SF if z == "D" else ZF, color=RED if z == "D" else "#5b6475")
+        _nib(s, x + k * 52 + 22, 186, d, DF)
+    s.text(x - 10, 198, "OUT =", 10.5, anchor="end", family="JBMono")
+    s.text(x + 130, 226, "F0 F1 F2 F3 D4  (OI X'F0' on the last byte ⇒ printable \"01234\")", 9.5, color="#5b6475")
+    return s.svg()
+
+
+# ------------------------------------------------------------------ chapter 14 (TR, ICM/STCM/CLM, EX)
+def tr360():
+    """TR A(5),=C'0123456789': every byte is replaced by table[byte]."""
+    s = S(600, 220, "شکل: TR هر بایت عملوند اول را «اندیس» جدول (عملوند دوم) می‌گیرد و آن را با خانهٔ متناظر جدول عوض می‌کند: M[S1+i] ← M[S2 + M[S1+i]]، از چپ به راست")
+    arg = ["09", "01", "07", "03", "00"]
+    out = ["F9", "F1", "F7", "F3", "F0"]
+    x0, cw = 70, 46
+    s.text(20, 40, "A", 12, weight=700, family="JBMono")
+    s.text(20, 190, "A", 12, weight=700, family="JBMono")
+    for k, v in enumerate(arg):
+        _nib(s, x0 + k * cw, 28, v, "#fff3c4", w=cw, h=24)
+        _nib(s, x0 + k * cw, 178, out[k], "#dff3e6", w=cw, h=24)
+    s.text(x0 + 2.5 * cw, 16, "before: 09 01 07 03 00", 9.5, color="#5b6475")
+    s.text(x0 + 2.5 * cw, 214, "after: C'91730'", 9.5, color="#5b6475")
+    # table
+    tx, tw = 330, 26
+    s.text(tx - 6, 108, "table", 10.5, anchor="end", weight=700)
+    for k in range(10):
+        hi = k in (9, 1, 7, 3, 0)
+        _nib(s, tx + k * tw, 96, f"F{k}", "#e4edfb" if hi else "#f3f5f9", w=tw, h=24)
+        s.text(tx + k * tw + tw / 2, 132, str(k), 8.5, family="JBMono", color="#5b6475")
+    s.text(tx + 5 * tw, 148, "=C'0123456789'  (offset 0 … 9)", 9.5, color="#5b6475", family="JBMono")
+    for k, v in enumerate(arg):
+        i = int(v, 16)
+        xa = x0 + k * cw + cw / 2
+        xt = tx + i * tw + tw / 2
+        s.line([(xa, 52), (xt, 95)], color=BLUE, sw=0.9)
+        s.line([(xt, 121), (xa, 177)], color=GREEN, sw=0.9)
+    return s.svg()
+
+
+def icm360():
+    """ICM / STCM / CLM: the mask selects register bytes; memory bytes are consecutive."""
+    s = S(600, 214, "شکل: ICM، STCM و CLM — هر بیت ماسک M3 = m3m2m1m0 یک بایت ثبات را انتخاب می‌کند؛ بایت‌های انتخاب‌شده به ترتیب با بایت‌های پشت سر هم حافظه از S2 جفت می‌شوند (مثال ICM 2,5,ARR)")
+    s.text(20, 36, "mask 5 = 0101", 11, anchor="start", weight=700, family="JBMono")
+    xr, cw = 200, 64
+    bits = ["0", "1", "0", "1"]
+    before = ["FF", "FF", "FF", "FF"]
+    after = ["FF", "12", "FF", "34"]
+    for k in range(4):
+        sel = bits[k] == "1"
+        s.text(xr + k * cw + cw / 2, 22, f"m{3 - k} = {bits[k]}", 10, family="JBMono", color=RED if sel else "#9aa3b5")
+        _nib(s, xr + k * cw, 30, before[k], "#f3f5f9", w=cw, h=24)
+        _nib(s, xr + k * cw, 150, after[k], "#fde0e8" if sel else "#f3f5f9", w=cw, h=24, color=RED if sel else "#1d2433")
+        s.text(xr + k * cw + cw / 2, 186, ["31…24", "23…16", "15…8", "7…0"][k], 8.5, family="JBMono", color="#5b6475")
+    s.text(xr - 8, 42, "R2 before", 10, anchor="end", family="JBMono")
+    s.text(xr - 8, 162, "R2 after", 10, anchor="end", family="JBMono")
+    xm = 230
+    mem = ["12", "34", "56", "78"]
+    for k in range(4):
+        _nib(s, xm + k * 46, 92, mem[k], "#e4edfb" if k < 2 else "#ffffff", w=46, h=24, color="#1d2433" if k < 2 else "#9aa3b5")
+    s.text(xm - 8, 104, "ARR", 10, anchor="end", family="JBMono")
+    s.text(xm + 4 * 46 + 8, 104, "only 2 bytes used (two 1-bits)", 9.5, anchor="start", color="#5b6475")
+    s.arrow(xm + 23, 116, xr + cw + cw / 2, 148, color=RED, sw=1.1)
+    s.arrow(xm + 69, 116, xr + 3 * cw + cw / 2, 148, color=RED, sw=1.1)
+    s.text(300, 206, "STCM: the same bytes go the other way (register → memory);  CLM: compared, CC as CLC", 9.5,
+           color="#0f2a57")
+    return s.svg()
+
+
+def ex360():
+    """EX r1,S2: execute a modified copy of the target instruction."""
+    s = S(600, 236, "شکل: EX — دستور هدف (این‌جا MVC با طول 0) از حافظه کپی می‌شود، بایت دوم آن با بایت پایین r1 OR می‌شود و همین نسخهٔ تغییرکرده اجرا می‌شود؛ خود حافظه تغییر نمی‌کند و اجرا از دستور بعد از EX ادامه می‌یابد")
+    s.rect(20, 20, 200, 160, "#f3f5f9", "#9aa3b5", rx=4)
+    s.text(120, 34, "program", 10.5, weight=700)
+    rows = [("EX 4,MOVE", "#fdeeee"), ("next instruction", "#ffffff"), ("…", "#ffffff"), ("MOVE: MVC DST(0),SRC", "#fff3c4")]
+    for k, (t, f) in enumerate(rows):
+        s.rect(32, 44 + k * 28, 176, 22, f, "#9aa3b5", rx=2, sw=0.8)
+        s.text(120, 55 + k * 28, t, 10, family="JBMono")
+    s.text(120, 166, "code: D2 00 | B1 D1 | B2 D2", 9.5, family="JBMono", color="#9a6200")
+    s.rect(290, 40, 120, 34, "#dff3e6", GREEN)
+    s.text(350, 52, "R4 = 0000000A", 10, family="JBMono")
+    s.text(350, 66, "low byte 0A", 9, color="#5b6475")
+    s.rect(270, 120, 300, 44, "#e4edfb", BLUE)
+    s.text(420, 134, "temp:  D2 00 OR 0A  =  D2 0A …", 10.5, family="JBMono", weight=700)
+    s.text(420, 152, "MVC DST(11),SRC  is executed", 10, family="JBMono")
+    s.line([(208, 139), (240, 139), (240, 142), (268, 142)], color="#9a6200")
+    s.text(244, 104, "copy", 9.5, color="#9a6200", anchor="start")
+    s.arrow(350, 74, 380, 118, color=GREEN)
+    s.text(372, 92, "OR into byte 1", 9.5, color=GREEN, anchor="start")
+    s.line([(420, 164), (420, 200), (10, 200), (10, 83), (30, 83)], color=RED)
+    s.text(300, 214, "then continue after EX (unless the target branched)", 9.5, color=RED)
+    return s.svg()
+
+
+def bases360():
+    """Three base registers R12, R11, R9 cover three consecutive 4 KB windows."""
+    s = S(600, 214, "شکل: سه ثبات پایه برای یک برنامهٔ ۱۲ کیلوبایتی — <code>USING *,12,11,9</code> پنجره‌های ۴۰۹۶ بایتی پشت سر هم را به R12، R11 و R9 می‌دهد؛ اسمبلر برای هر نماد ثبات پنجرهٔ خودش را برمی‌گزیند (برنامهٔ ۱۵-۱)")
+    x0, y0, w, h = 40, 70, 520, 34
+    segs = [("R12 = base = 2", "2 … 1001h", "#e4edfb", BLUE), ("R11 = base + 4096 = 1002h", "1002h … 2001h", "#dff3e6", GREEN),
+            ("R9 = base + 8192 = 2002h", "2002h … 3001h", "#fff0d0", "#9a6200")]
+    sw = w / 3
+    for k, (lab, rng, fill, col) in enumerate(segs):
+        s.rect(x0 + k * sw, y0, sw, h, fill, col, rx=0, sw=1.2)
+        s.text(x0 + k * sw + sw / 2, y0 - 26, lab, 10, family="JBMono", color=col, weight=700)
+        s.text(x0 + k * sw + sw / 2, y0 - 12, rng, 9.5, family="JBMono", color="#5b6475")
+        s.line([(x0 + k * sw + 2, y0 - 4), (x0 + k * sw + 2, y0 + 1)], color=col, sw=1.2)
+    s.text(x0 - 6, y0 + h / 2, "0", 9.5, anchor="end", family="JBMono", color="#5b6475")
+    marks = [("NEAR (20h)", 0x20, "ST 2,NEAR", "5020 C01E", BLUE), ("FAR1 (1028h)", 0x1028, "L 2,FAR1", "5820 B026", GREEN),
+             ("FAR2 (2030h)", 0x2030, "A 2,FAR2", "5A20 902E", "#9a6200")]
+    for lab, adr, ins, code, col in marks:
+        x = x0 + adr / 0x3002 * w
+        s.rect(x - 3, y0 + 4, 6, h - 8, col, col, rx=1, sw=0.8)
+        s.text(x + 6, y0 + h / 2, lab, 9.5, anchor="start", family="JBMono")
+        s.arrow(x, y0 + h + 2, x, y0 + h + 26, color=col)
+        s.text(x, y0 + h + 38, ins, 10, family="JBMono", weight=700)
+        s.text(x, y0 + h + 53, code, 10, family="JBMono", color=col)
+    s.text(300, 186, "D = address − (base register)   e.g.  1028h − 1002h = 026", 10, family="JBMono", color="#0f2a57")
+    return s.svg()
+
+
+def savechain360():
+    """Save-area chain: MAIN → ADDER → FACT (terminal)."""
+    s = S(600, 330, "شکل: زنجیرهٔ ناحیه‌های ذخیره در مثال ۳ — هر برنامه ثبات‌های فراخواننده را در ناحیهٔ <b>فراخواننده</b> ذخیره می‌کند (STM 14,12,12(13))، ناحیهٔ خودش را می‌سازد و نشانی ناحیهٔ قبلی را در کلمهٔ دوم آن می‌گذارد (+4)؛ FACT پایانی است و ناحیه ندارد")
+    progs = [("OS", "BALR 14,15", "#f3f5f9", "#9aa3b5"), ("MAIN", "L 15,=V(ADDER)", "#e4edfb", BLUE),
+             ("ADDER", "L 15,=V(FACT)", "#e4edfb", BLUE), ("FACT", "terminal", "#fdeeee", RED)]
+    xs = [20, 165, 310, 455]
+    for x, (name, sub, fill, col) in zip(xs, progs):
+        s.rect(x, 18, 125, 44, fill, col, rx=4)
+        s.text(x + 62, 33, name, 11.5, weight=700, family="JBMono")
+        s.text(x + 62, 50, sub, 9.5, family="JBMono", color="#5b6475")
+    for k in range(3):
+        s.arrow(xs[k] + 125, 32, xs[k + 1] - 2, 32, color=BLUE)
+        s.line([(xs[k + 1], 50), (xs[k] + 127, 50)], color=GREEN)
+    s.text(152, 10, "call: BALR 14,15", 9, color=BLUE)
+    s.text(152, 74, "return: BR 14", 9, color=GREEN)
+    areas = [("OS area", "OS regs"), ("MAIN.SAVEA", "MAIN regs"), ("ADDER.SAVEA", "ADDER regs")]
+    ay, rh = 120, 22
+    for k, (name, regs) in enumerate(areas):
+        x = xs[k]
+        s.text(x + 70, ay - 12, name, 10.5, weight=700, family="JBMono")
+        rows = [("+0", "—", "#f3f5f9"), ("+4", "back chain" if k else "…", "#e4edfb" if k else "#f3f5f9"),
+                ("+8", "(forward)", "#f3f5f9"), ("+12…+71", regs, "#fff0d0")]
+        for j, (off, lab, fill) in enumerate(rows):
+            hh = rh * (2.6 if j == 3 else 1)
+            yy = ay + j * rh
+            s.rect(x + 34, yy, 91, hh, fill, "#9aa3b5", rx=0, sw=0.8)
+            s.text(x + 30, yy + rh / 2, off, 8.5, anchor="end", family="JBMono", color="#5b6475")
+            s.text(x + 79, yy + hh / 2, lab, 9, family="JBMono")
+    # back chain arrows: area k word +4 -> area k-1
+    for k in (1, 2):
+        x = xs[k]
+        s.line([(x + 34, ay + rh * 1.5), (x - 4, ay + rh * 1.5), (x - 4, ay - 26), (xs[k - 1] + 112, ay - 26), (xs[k - 1] + 112, ay - 2)],
+               color=BLUE, sw=1.3)
+    # who writes the registers (STM of the callee)
+    for k in range(3):
+        x = xs[k]
+        s.line([(xs[k + 1] + 62, 64), (xs[k + 1] + 62, 92), (x + 120, ay + rh * 3 + 8)], color="#9a6200", sw=1.1, dash="4 3")
+    s.text(482, 176, "STM 14,12,12(13)", 9, family="JBMono", color="#9a6200", anchor="start")
+    s.text(482, 189, "of the callee", 9, color="#9a6200", anchor="start")
+    s.text(300, 250, "while ADDER runs: R13 = ADDER.SAVEA ; FACT saves ADDER's registers there", 10, family="JBMono", color="#0f2a57")
+    s.text(300, 268, "return: L 13,SAVEA+4 (back chain) before LM 14,12,12(13) ; BR 14", 10, family="JBMono", color="#0f2a57")
+    s.text(300, 292, "the first word of each area is used by PL/I; forward chain (+8) is optional in the slides", 9.5, color="#5b6475")
+    return s.svg()

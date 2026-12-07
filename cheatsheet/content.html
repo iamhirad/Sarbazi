@@ -1,6 +1,6 @@
 <div class="banner">
   <h1>چیت‌شیت جامع ساختار و زبان کامپیوتر</h1>
-  <div class="sub">بر اساس اسلایدهای دکتر سربازی‌آزاد — جلسه‌های ۱ تا ۱۰ — برای امتحان کتاب‌باز (Open-book)</div>
+  <div class="sub">بر اساس اسلایدهای دکتر سربازی‌آزاد — جلسه‌های ۱ تا ۱۵ — برای امتحان کتاب‌باز (Open-book)</div>
   <div class="legend">
     <span style="background:#fff5df">فرمول/قاعده</span><span style="background:#eef4fd">تعریف</span><span style="background:#ebf6ef">مثال حل‌شده</span><span style="background:#fdeceb">تله/خطای رایج</span><span style="background:#f3eefa">پرسش تشریحی</span>
   </div>
@@ -812,6 +812,80 @@ C2F00000 = 1 10000101 111000.. = -1.111 x 2^6 = -120
 <tr><td class="fa">نیم‌کلمهٔ بی‌علامت</td><td class="l mw">LH r,X; N r,MASK (F'65535')</td></tr>
 <tr><td class="fa">r −= 2 (بی‌CC)</td><td class="l mw">BCTR r,0; BCTR r,0</td></tr>
 </tbody></table>
+</div>
+
+<h2>IBM 360: جلسه‌های ۱۱ تا ۱۵ (RS، نویسه، دهدهی، EX، زیربرنامه)</h2>
+<div class="card k">
+<h3>شیفت و BXLE/BXH (جلسهٔ ۱۱)</h3>
+<ul class="sm">
+<li>تعداد شیفت = <b>۶ بیت پایین EA</b> (0..63)؛ B2 = 0 ⇐ عدد ثابت: <code>SLA 2,7</code> = <span class="mw">8B200007</span>. با B2 ≠ 0 تعداد متغیر.</li>
+<li><b>منطقی</b> (SLL/SRL/SLDL/SRDL): صفر وارد می‌شود، CC تغییر نمی‌کند. <b>حسابی</b> (SLA/SRA/SLDA/SRDA): علامت ثابت، CC حسابی؛ SLA اگر بیتی مخالف علامت بیرون برود ⇐ CC 11.</li>
+<li>SRA به سمت <b><span class="m">−∞</span></b> گرد می‌کند: <span class="m">−7 SRA 1 = −4</span> (ولی D می‌دهد <span class="m">−3</span>). جفتی‌ها r1 <b>زوج</b>. ترفند: <code>L 2,X</code>، <code>SRDA 2,32</code> ⇐ R2:R3 گسترش علامت برای D.</li>
+<li><b>BXLE r1,r3,S2:</b> <span class="m">r1 += (r3)</span>؛ اگر <span class="m">r1 ≤ (r3|1)</span> بپر (حلقهٔ for رو به بالا). BXH: اگر بزرگ‌تر بپر (رو به پایین). r3 فرد ⇐ گام و حد یکی است؛ r3 زوج ⇐ حد در r3+1.</li>
+<li>ضرب با جمع و شیفت: n دور «اگر بیت پایین ضریب 1 ⇐ جمع؛ سپس شیفت جفت به راست».</li>
+</ul>
+</div>
+<div class="card k">
+<h3>نویسه و SI (جلسهٔ ۱۲)</h3>
+<ul class="sm">
+<li><b>MVC</b> بایت‌به‌بایت <b>از چپ به راست</b>: <code>MVC BUF+1(n),BUF</code> بایت اول را در کل BUF پخش می‌کند (پاک کردن با فاصله). کپی به چپ با هم‌پوشانی درست است.</li>
+<li><b>CLC/CLI</b> بی‌علامت، ترتیب EBCDIC: فاصله &lt; حروف کوچک &lt; بزرگ &lt; ارقام.</li>
+<li>NC/OC/XC و NI/OI/XI: CC = 00 صفر، 01 ناصفر. <code>XC A(n),A</code> ⇐ صفر کردن. حروف: کوچک = بزرگ − 40h ⇐ <code>OI X'40'</code> بزرگ، <code>NI X'BF'</code> کوچک، <code>XI X'40'</code> عوض.</li>
+<li><b>IC/STC</b> فقط بایت پایین ثبات؛ IC بقیهٔ r1 را نگه می‌دارد ⇐ قبلش <code>SR r,r</code>.</li>
+<li>SI: <code>MVI D1(B1),I2</code> = <span class="mw">92 I2 B1 D1</span>؛ I2 = یک بایت (<code>C'A'</code>، <code>X'40'</code>، <code>B'…'</code>، <code>65</code>).</li>
+</ul>
+</div>
+<div class="card k">
+<h3>دهدهی (جلسهٔ ۱۳)</h3>
+<ul class="sm">
+<li><b>منطقه‌ای:</b> هر رقم یک بایت Fd، علامت در ناحیهٔ بایت آخر (C/F مثبت، D منفی): <span class="m">−374 = F3 F7 D4</span>. <b>فشرده:</b> دو رقم در بایت، نیم‌بایت آخر علامت: <span class="mw">37 4D</span>؛ n رقم ⇐ <span class="m">⌈(n+1)/2⌉</span> بایت.</li>
+<li><b>SS2</b> از <b>راست به چپ</b>؛ کد طول L1−1|L2−1 (۱..۱۶ بایت). PACK/UNPK فقط نیم‌بایت‌ها را جابه‌جا می‌کنند (بدون بررسی، بدون CC)؛ کمبود جا ⇐ رقم‌های چپ بریده؛ اضافه ⇐ صفر.</li>
+<li>AP/SP/ZAP: CC از علامت، 11 = سرریز (رقم پرارزش بریده). ZAP ⇐ مقداردهی فشرده (MVC علامت/طول را درست نمی‌کند). MP: L2 ≤ 8 و L2 &lt; L1، صفرهای جلوی S1 ≥ L2 بایت. DP: خارج‌قسمت L1−L2 بایت سمت چپ، باقی‌مانده L2 بایت راست.</li>
+<li><b>CVB/CVD</b> روی دوکلمه (D، مضرب ۸). چاپ: <code>CVD 3,DW</code>، <code>UNPK OUT(n),DW</code>، <code>OI OUT+n−1,X'F0'</code>. رقم/علامت نامعتبر ⇐ <b>data exception</b>.</li>
+</ul>
+</div>
+<div class="card k">
+<h3>TR، TM، ICM و EX (جلسهٔ ۱۴)</h3>
+<ul class="sm">
+<li><b>TR S1(L),S2</b>: <span class="m">M[S1+i] ← M[S2 + M[S1+i]]</span>، جدول ۲۵۶ بایتی. هگز: <code>UNPK OUT(9),W(5)</code>، <code>NC OUT(8),=8X'0F'</code>، <code>TR OUT(8),=C'0123456789ABCDEF'</code>.</li>
+<li><b>TM S1,M</b>: CC 00 همه صفر (BZ)، 01 مخلوط (BM)، 11 همه یک (BO). <code>TM X,X'80'</code> ⇐ منفی؟</li>
+<li><b>ICM/STCM/CLM r1,M3,S2</b>: ماسک ۴ بیتی ⇐ بایت‌های r1 ⇔ بایت‌های پیاپی حافظه. <code>ICM r,15,X</code> = L بی‌هم‌ترازی با CC.</li>
+<li><b>EX r1,S2</b>: کپی دستور هدف، <span class="m">byte2 OR= (r1)₇₋₀</span> (اگر r1 ≠ 0)، اجرا، ادامه پس از EX. طول متغیر: <code>BCTR 4,0</code>، <code>EX 4,MOVE</code>، <code>MOVE MVC DST(0),SRC</code>. هدف = EX ⇐ execute exception.</li>
+</ul>
+</div>
+<div class="card x">
+<h3>زیربرنامه و قرارداد پیوند (جلسهٔ ۱۵)</h3>
+<pre><span class="lb">MAIN</span>   START 0
+       STM   14,12,12(13) <span class="cm">save caller regs</span>
+       BALR  12,0
+       USING *,12
+       ST    13,SAVE+4    <span class="cm">back chain</span>
+       LA    13,SAVE      <span class="cm">my save area</span>
+       LA    1,ARGS       <span class="cm">R1 = arg list</span>
+       L     15,=V(SUB)   <span class="cm">external addr</span>
+       BALR  14,15        <span class="cm">call (05EF)</span>
+       L     13,SAVE+4    <span class="cm">before LM!</span>
+       LM    14,12,12(13)
+       BR    14
+<span class="lb">SAVE</span>   DS    18F
+<span class="lb">ARGS</span>   DC    A(X,Y,Z)     <span class="cm">A = internal</span>
+<span class="cm">* terminal SUB returning R1:</span>
+<span class="lb">SUB</span>    STM   14,12,12(13)
+       ...   L 2,4(1) = @Y
+       ST    3,24(13)     <span class="cm">result → R1 slot</span>
+       LM    14,12,12(13)
+       BR    14</pre>
+<p class="sm">R0 یک ورودی؛ R1 یک خروجی یا نشانی فهرست نشانی‌ها؛ R13 ناحیهٔ ۱۸F (+4 عقب، +8 جلو، +12 R14 … +68 R12)؛ R14 بازگشت؛ R15 ورود. <b>BAL r1,S2</b> = 45 (RX). زیربرنامهٔ پایانی ناحیه نمی‌خواهد؛ بازگشتی برای هر سطح یک ناحیه. <b>V(X)</b> نماد بیرونی (پیونددهنده پر می‌کند). <b>USING</b> باید با مقدار واقعی BALR بخواند: <code>BALR 12,0</code> سپس <code>USING *,12</code> (یا <code>USING *+2,12</code> پیش از آن). چند پایه: <code>USING *,12,11</code>، <code>LA 11,4095(12)</code>، <code>LA 11,1(11)</code>.</p>
+</div>
+<div class="card w">
+<h3>تله‌ها و خطاهای اسلاید جلسه‌های ۱۱–۱۵</h3>
+<ul class="sm">
+<li><code>BAL 14,=V(FACT)</code> به خود لیترال می‌پرد ⇐ <code>L 15,=V(FACT)</code> + <code>BALR 14,15</code>. <code>DC V(N,ARRAY,SUM)</code> برای نمادهای داخلی ⇐ unresolved؛ باید A باشد.</li>
+<li>فراموش کردن <code>L 13,SAVE+4</code> ⇐ LM از ناحیهٔ خودش ⇐ حلقهٔ بی‌پایان. USING پیش از BALR بدون +2 ⇐ همه ۲ بایت اریب.</li>
+<li>KHODA: حد 995 جای آخر را جا می‌اندازد (996 یا BNH). UNPK گام ۵ و CVD ‎−112 (= …112D، نه 070D) در اسلاید غلط‌اند. صفت طول N در اسلاید 117h ولی 118h است.</li>
+<li>SUBSTR (جلسهٔ ۱۴): نشانی‌های فهرست ۱۶ بایت جلوترند (STR = 2Ch، SUBS = 30h) و برنامه «زیرمجموعه» می‌سازد. SUMCHAR: RESULT[0] مقداردهی نمی‌شود و <code>DS 12C,X'0'</code> بایت 00 پایانی را تضمین نمی‌کند.</li>
+<li>EX با R0 ⇐ بدون OR (طول همان 0/1). SRA برای تقسیم منفی ⇐ گرد به پایین. IC بالای ثبات را نگه می‌دارد. TR بی‌مرز است.</li>
+</ul>
 </div>
 
 <h2>پرسش‌های تشریحی با پاسخ کوتاه</h2>

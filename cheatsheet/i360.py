@@ -26,20 +26,37 @@ OPS = [
     ("N", "r1 ← (r1)∧M", "B"), ("O", "r1 ← (r1)∨M", "B"), ("X", "r1 ← (r1)⊕M", "B"),
     ("C", "(r1) ? M signed", "C"), ("CL", "(r1) ? M unsigned", "C"),
     ("BCT", "r1−−; if ≠0: PC ← EA", "—"), ("BC", "if mask M1 matches CC: PC ← EA", "—"),
+    ("BAL", "r1 ← next PC; PC ← EA (call)", "—"),
+    ("IC", "r1 bits 7–0 ← byte M[EA] (rest kept)", "—"), ("STC", "byte M[EA] ← (r1) bits 7–0", "—"),
+    ("EX", "run copy of instr. at EA, byte 2 OR= (r1)₇₋₀ (r1≠0)", "—"),
+    ("CVB", "r1 ← binary of packed DW at EA (EA ≡ 0 mod 8)", "—"), ("CVD", "packed DW at EA ← (r1)", "—"),
     ("#", "RX نیم‌کلمه (جلسهٔ ۱۰) — HW = M₁₆[EA] با گسترش علامت؛ EA زوج؛ کد = کد کلمه − 10h"),
     ("LH", "r1 ← HW (sign-extended)", "—"), ("STH", "M₁₆[EA] ← (r1) bits 15–0 (truncates)", "—"),
     ("AH", "r1 ← (r1)+HW", "A"), ("SH", "r1 ← (r1)−HW", "A"),
     ("MH", "r1 ← (r1)₁₅₋₀ × HW ; any r1 (slide)", "A"), ("CH", "(r1) 32 bit ? HW signed", "C"),
     ("#", "RS — ۴ بایت: op r1 r3 B2 D2"),
     ("LM", "r1..r3 ← consecutive words at EA", "—"), ("STM", "words at EA ← r1..r3", "—"),
-    ("SLL", "r1 ← (r1) << (EA mod 64)", "—"), ("SRL", "r1 ← (r1) >> (EA mod 64)", "—"),
+    ("SLL", "r1 ← (r1) << n ; n = EA bits 5–0", "—"), ("SRL", "r1 ← (r1) >> n, zeros in", "—"),
+    ("SLA", "31 bits << n, sign kept", "A"), ("SRA", "r1 >> n, sign copied (floor)", "A"),
+    ("SLDL", "r1:r1+1 << n ; r1 even", "—"), ("SRDL", "r1:r1+1 >> n logical", "—"),
+    ("SLDA", "r1:r1+1 << n, 63 bits + sign", "A"), ("SRDA", "r1:r1+1 >> n, sign copied", "A"),
+    ("BXLE", "r1 += (r3); if r1 ≤ (r3|1): PC ← EA", "—"), ("BXH", "r1 += (r3); if r1 > (r3|1): PC ← EA", "—"),
+    ("#", "RS با ماسک (S/370) — op r1 M3 B2 D2 ؛ بایت‌های انتخاب‌شدهٔ r1 ⇔ بایت‌های پیاپی حافظه"),
+    ("ICM", "selected bytes of r1 ← M (no alignment)", "I"), ("STCM", "M ← selected bytes of r1", "—"),
+    ("CLM", "selected bytes of r1 ? M unsigned", "C"),
     ("#", "SI — ۴ بایت: op I2 B1 D1 (یک بایت)"),
     ("MVI", "byte M[EA] ← I2", "—"), ("CLI", "byte M[EA] ? I2", "C"),
-    ("NI", "byte ∧= I2", "*"), ("OI", "byte ∨= I2", "*"), ("XI", "byte ⊕= I2", "*"),
+    ("NI", "byte ∧= I2", "Z"), ("OI", "byte ∨= I2", "Z"), ("XI", "byte ⊕= I2", "Z"),
+    ("TM", "test bits of byte selected by mask I2", "T"),
     ("#", "SS — ۶ بایت: op L−1 B1 D1 B2 D2 (AP: L1−1|L2−1)"),
     ("MVC", "move L bytes: D1(L,B1) ← D2(B2)", "—"), ("CLC", "compare L bytes", "C"),
-    ("NC", "AND L bytes", "*"), ("OC", "OR L bytes", "*"), ("XC", "XOR L bytes", "*"),
-    ("AP", "packed-decimal add (lengths L1, L2)", "*"),
+    ("NC", "AND L bytes", "Z"), ("OC", "OR L bytes", "Z"), ("XC", "XOR L bytes", "Z"),
+    ("TR", "M[S1+i] ← M[S2 + M[S1+i]], left→right", "—"),
+    ("#", "SS2 — دهدهی فشرده: op L1−1|L2−1 B1 D1 B2 D2 ؛ از راست به چپ"),
+    ("PACK", "zoned S2 → packed S1 (no check)", "—"), ("UNPK", "packed S2 → zoned S1 (no check)", "—"),
+    ("AP", "S1 ← S1 + S2 (decimal)", "A"), ("SP", "S1 ← S1 − S2", "A"), ("ZAP", "S1 ← S2 (zero and add)", "A"),
+    ("CP", "S1 ? S2 decimal", "C"), ("MP", "S1 ← S1 × S2 ; L2 ≤ 8, L2 < L1", "A*"),
+    ("DP", "S1 ← quotient (L1−L2) | remainder (L2)", "A*"),
 ]
 
 
@@ -62,7 +79,8 @@ def ops_table():
     out.append("</tbody></table>")
     out.append('<p class="sm">CC: <b>A</b> حسابی (00 صفر، 01 منفی، 10 مثبت، 11 سرریز) · <b>L</b> منطقی (00 صفر، 10 ناصفر، 11 نقلی/قرض) · '
                '<b>B</b> بیتی (طبق علامت نتیجه) · <b>C</b> مقایسه (00 برابر، 01 اولی کوچک‌تر، 10 اولی بزرگ‌تر) · '
-               '<b>—</b> بدون تغییر · <b>*</b> در اسلایدها بررسی نشده. EOJ = SVC 14 = <span class="mw">0A0E</span>.</p>')
+               '<b>Z</b> (00 صفر، 01 ناصفر) · <b>T</b> (00 همه 0، 01 مخلوط، 11 همه 1) · <b>I</b> (00 صفر، 01 چپ‌ترین بیت 1، 10 غیر آن) · '
+               '<b>A*</b> طبق اسلاید؛ سخت‌افزار بدون تغییر · <b>—</b> بدون تغییر. EOJ = SVC 14 = <span class="mw">0A0E</span>.</p>')
     return "".join(out)
 
 
@@ -95,7 +113,8 @@ def mask_table():
 
 BASES = {12: 0x10000, 11: 0x20000, 10: 0x30000, 9: 0x40000}
 SYMS = {"ARR": 0x10123, "LOP1": 0x10100, "LOOP": 0x101FF, "HEY": 0x10070, "ABS": 0x20234,
-        "DST": 0x1000A, "SRC": 0x10110, "AREA": 0x4011B, "NUM1": 0x1010A, "NUM2": 0x10F10}
+        "DST": 0x1000A, "SRC": 0x10110, "AREA": 0x4011B, "NUM1": 0x1010A, "NUM2": 0x10F10,
+        "SORT": 0x10064, "LAB": 0x1001A}
 ENC = [
     ("LR 3,5", "RR"), ("LR B'101',X'D'", "RR: B'101'=5, X'D'=13"), ("MR 8,4", "RR"), ("BCTR 5,0", "r2=0: no jump"),
     ("BR 14", "BCR 15,14"), ("BALR 11,0", "base setup"),
@@ -104,6 +123,9 @@ ENC = [
     ("C 4,B'11'(B'10',X'A')", "X=2, B=A, D=3"), ("BC B'1011',2(3,4)", "mask 11"), ("BNE LOP1", "mask 7"),
     ("BNO 12(3,4)", "mask 14"), ("BCT 3,LOOP", ""), ("MVC DST(100),SRC", "L−1 = 99 = 63h"),
     ("OC AREA(10),10(4)", "SS: (L,B)"), ("AP NUM1(6),NUM2(5)", "L1−1, L2−1"),
+    ("SLA 2,7", "n in D2, B2 = 0"), ("BXLE 1,3,LOOP", "r3 odd: incr = limit"), ("TM SORT,135", "mask 87h"),
+    ("ICM 2,5,SORT", "mask 0101"), ("PACK NUM1(5),NUM2(4)", "L1−1 = 4, L2−1 = 3"), ("TR DST(80),SRC", "table at SRC"),
+    ("EX 5,LAB", "RX"), ("BAL 3,SORT", "call"), ("BAL 2,0(3,4)", "PC ← (R3)+(R4)"),
 ]
 
 
@@ -119,7 +141,9 @@ def assemble_one(line):
 
 EXPECT = {"LR 3,5": "1835", "MR 8,4": "1C84", "L 2,ARR(4)": "5824C123", "L 2,20(4,3)": "58243014",
           "BNE LOP1": "4770C100", "MVC DST(100),SRC": "D263C00AC110", "AP NUM1(6),NUM2(5)": "FA54C10ACF10",
-          "OC AREA(10),10(4)": "D609911B400A", "BC B'1011',2(3,4)": "47B34002"}
+          "OC AREA(10),10(4)": "D609911B400A", "BC B'1011',2(3,4)": "47B34002",
+          "TM SORT,135": "9187C064", "ICM 2,5,SORT": "BF25C064", "EX 5,LAB": "4450C01A", "BAL 3,SORT": "4530C064",
+          "BAL 2,0(3,4)": "45234000"}
 
 
 def enc_table():
@@ -131,7 +155,8 @@ def enc_table():
         out.append(f'<tr><td class="l mw">{html.escape(line)}</td><td class="l mw">{code}</td><td class="l">{html.escape(note)}</td></tr>')
     out.append("</tbody></table>")
     out.append('<p class="sm">نمادها: ARR = (R12)+123h، LOP1 = (R12)+100h، LOOP = (R12)+1FFh، ABS = (R11)+234h، '
-               'DST = (R12)+0Ah، SRC = (R12)+110h، AREA = (R9)+11Bh، NUM1 = (R12)+10Ah، NUM2 = (R12)+F10h (همه از اسلایدها؛ با اسمبلر بررسی شده).</p>')
+               'DST = (R12)+0Ah، SRC = (R12)+110h، AREA = (R9)+11Bh، NUM1 = (R12)+10Ah، NUM2 = (R12)+F10h، SORT = (R12)+64h، LAB = (R12)+1Ah '
+               '(همه از اسلایدها؛ با اسمبلر بررسی شده).</p>')
     return "".join(out)
 
 
