@@ -62,6 +62,7 @@ def cell(v, head=False):
         cls.append("fa")
     else:
         cls.append("mo")
+        v = v.replace("⇐", "⇒")      # the cell is laid out left to right: "gives" points right
     return f'<{tag} class="{" ".join(cls)}">{v}</{tag}>'
 
 
@@ -202,7 +203,7 @@ def trace_table(spec):
     code = row["obj"].hex().upper()
     cap = spec.get("cap", "")
     cc = f" ، CC={ibm360.CCSTR[cpu.cc]}" if spec.get("cc") else ""
-    title = f'<p class="trt"><code>{esc(line.strip())}</code> ⇐ <code>{code}</code>{cc} {cap}</p>'
+    title = f'<p class="trt"><code>{esc(line.strip())}</code> ⇒ <code>{code}</code>{cc} {cap}</p>'
     return title + f'<table class="trace"><thead>{head}</thead><tbody>{"".join(rows)}</tbody></table>'
 
 
@@ -628,7 +629,7 @@ def run_block(mt):
             if mn in NOCC_REAL and res[1][1].cc == cc:
                 ccr = "بدون تغییر"
         same = "" if ccc == ccr or res[0][1] is None else ' class="hi"'
-        rows.append(f'<tr><td class="mo l">{esc(line)}</td><td class="mo small">{esc(setup)}</td><td class="mo">{group_code(code)}</td>'
+        rows.append(f'<tr><td class="mo l">{esc(line)}</td><td class="mo small">{esc(setup).replace(",", ",<wbr>")}</td><td class="mo">{group_code(code)}</td>'
                     f'<td class="mo l">{after}</td><td class="mo">{ccc}</td><td class="mo"{same}>{ccr}</td>'
                     f'<td class="fa">{slide}</td></tr>')
     head = ("<tr><th>Assembly</th><th>پیش از اجرا</th><th>کد</th><th>پس از اجرا</th><th>CC درس</th><th>CC واقعی</th>"
@@ -671,6 +672,61 @@ def dff_trace(a, b, n=4):
             f'<p class="tcap">A = {a & m:0{n}b} ({a & m})، B = {b & m:0{n}b} ({b & m}) ⇐ X:B = {res:0{2 * n}b} = {res}</p>')
 
 
+SEQS = {
+    # lecture 12 slides 2-10: chained MVC examples on the slide's data (LC = 0FFh before VAR1)
+    "mvc12": dict(
+        lines=["MVC VAR1(4),VAR3", "MVC VAR1+2(3),VAR3-3", "MVC VAR5(7),=C'ABCDEFG'", "MVC VAR3(3),=F'-1'",
+               "MVC VAR1(1),=H'0'", "MVC VAR1+1(40),VAR1"],
+        syms={"VAR1": 0xFF, "VAR2": 0x102, "VAR3": 0x106, "VAR4": 0x10C, "VAR5": 0x11A},
+        raw={0x102: "F1 F2 F3 F4 04 C0 B1 04 C0 B1 C8 C1 D4 C8 C1 D4 F3 F3 F3 F3 F3 5C 5C 5C"},
+        region=(0xFC, 44), split=16),
+}
+
+
+def seq_mem(name):
+    """Run a chained sequence one statement at a time and draw the memory region after each step (low address left;
+    ?? = never defined; bold = changed by that step)."""
+    sp = SEQS[name]
+    presym = {"B12": 0, "B11": 0x8000}
+    presym.update(sp["syms"])
+    src = ("T        START X'8000'\n         USING B12,12\n         USING B11,11\n"
+           + "".join("         " + ln + "\n" for ln in sp["lines"]) + "         EOJ\n         END")
+    a = assemble(src, presym)
+    cpu = TraceCPU(a.image, {12: 0, 11: 0x8000})
+    known = set()
+    for adr, data in sp["raw"].items():
+        for k, b in enumerate(bytes.fromhex(data.replace(" ", ""))):
+            cpu.mem[adr + k] = b
+            known.add(adr + k)
+    start, n = sp["region"]
+    snaps = [("پیش از اجرا", {k: cpu.mem.get(k) for k in known})]
+    for r in [r for r in a.rows if r["kind"] == "ins"][:len(sp["lines"])]:
+        cpu.log = []
+        cpu.pc = r["loc"]
+        cpu.step()
+        known |= {w[1] for w in cpu.log if w[0] == "W"}      # every byte the instruction stored is now defined
+        snaps.append((f'{r["mn"]} {r["ops"]}', {k: cpu.mem.get(k) for k in known}))
+    out = []
+    split = sp.get("split", n)
+    for s0 in range(start, start + n, split):
+        cols = list(range(s0, min(start + n, s0 + split)))
+        head = '<tr><th class="lab">Address →</th>' + "".join(f"<th>{c:X}</th>" for c in cols) + "</tr>"
+        rows, prev = [], None
+        for label, mem in snaps:
+            tds = []
+            for c in cols:
+                v = mem.get(c)
+                txt = "??" if v is None else f"{v:02X}"
+                cl = "un" if v is None else ""
+                if prev is not None and prev.get(c) != v:
+                    cl += " hi"
+                tds.append(f'<td class="{cl.strip()}">{txt}</td>')
+            rows.append(f'<tr><th class="lab"><code>{esc(label)}</code></th>{"".join(tds)}</tr>')
+            prev = mem
+        out.append(f'<div class="bwrap"><table class="bytes seq"><thead>{head}</thead><tbody>{"".join(rows)}</tbody></table></div>')
+    return "".join(out)
+
+
 def cite(mt):
     """{{s:13:20}} or {{s:13:20-21}} -> [ج۱۳ اس۲۰ · ص۱۰]: session, printed slide(s), PDF page (two slides a page)."""
     ses, sl = mt.group(1), mt.group(2)
@@ -682,6 +738,7 @@ def cite(mt):
 
 def expand(body, pages=None):
     body = re.sub(r"\{\{s:(\d+):([\d-]+)\}\}", cite, body)
+    body = re.sub(r"\{\{seq:(\w+)\}\}", lambda mt: seq_mem(mt.group(1)), body)
     body = re.sub(r"\{\{dff:(\d+):(\d+)\}\}", lambda mt: dff_trace(int(mt.group(1)), int(mt.group(2))), body)
     body = re.sub(r"<lt([^>]*)>(.*?)</lt>", lt_block, body, flags=re.S)
     body = re.sub(r"<bytes([^>]*)>(.*?)</bytes>", bytes_block, body, flags=re.S)

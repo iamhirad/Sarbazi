@@ -99,6 +99,69 @@ def toc_html(toc, pages, levels=(1, 2)):
     return '<ul class="tocl">' + "".join(items) + "</ul>"
 
 
+# ------------------------------------------------------------------ bidi: isolate Latin/number runs inside Persian text
+_PH = {"<sup>": "", "</sup>": "", "<sub>": "", "</sub>": ""}
+_MID = "[^؀-ۿ‌-‏⇐⇒«»—]"
+_RUN = re.compile("[A-Za-z0-9\\[(−\\-+='@*]" + _MID + "*[A-Za-z0-9\\])'∞%]|[A-Za-z0-9]")
+
+
+def _iso(run):
+    """One run -> an LTR isolate; a run with an unmatched parenthesis is split there and each side handled again."""
+    if run.isdigit():
+        return html.escape(run, quote=False)
+    if run.count("") != run.count("") or run.count("") != run.count(""):
+        return html.escape(run, quote=False)
+    stack, k = [], None
+    for i, ch in enumerate(run):
+        if ch == "(":
+            stack.append(i)
+        elif ch == ")":
+            if stack:
+                stack.pop()
+            else:
+                k = i
+                break
+    if k is None and stack:
+        k = stack[0]
+    if k is None:
+        return '<span class="lr">' + html.escape(run, quote=False) + "</span>"
+    return _wrap_plain(run[:k]) + run[k] + _wrap_plain(run[k + 1:])
+
+
+def _wrap_plain(t):
+    out, pos = [], 0
+    for mt in _RUN.finditer(t):
+        out.append(html.escape(t[pos:mt.start()], quote=False) + _iso(mt.group()))
+        pos = mt.end()
+    out.append(html.escape(t[pos:], quote=False))
+    return "".join(out)
+
+
+def _wrap_text(t):
+    return _wrap_plain(html.unescape(t))
+
+
+def bidi_isolate(body):
+    """In right-to-left text, a run such as  R4 = −500  or  F7, 07  is reordered by the bidi algorithm (minus signs jump to the
+    other side, lists come out backwards).  Every Latin/number run outside code becomes an LTR isolate, as in the booklet."""
+    for k, v in _PH.items():
+        body = body.replace(k, v)
+    parts = re.split(r"(<[^>]+>)", body)
+    skip = 0
+    for i, p in enumerate(parts):
+        if p.startswith("<"):
+            tag = re.match(r"</?(\w+)", p)
+            if tag and tag.group(1).lower() in ("style", "script", "pre"):
+                skip += -1 if p.startswith("</") else 1
+            continue
+        if p and not skip:
+            parts[i] = _wrap_text(p)
+    body = "".join(parts)
+    for k, v in _PH.items():
+        body = body.replace(v, k)
+    return body
+
+
 def build_html(doc, pages=None):
     d = DOCS[doc]
     parts = sorted(d["src"].glob("*.html"))
@@ -107,6 +170,9 @@ def build_html(doc, pages=None):
     body = re.sub(r"<asm([^>]*)>(.*?)</asm>", jb.asm_block, body, flags=re.S)
     body = re.sub(r"\{\{asm360:(\w+)\}\}", jb.asm360, body)
     body = re.sub(r"\{\{fig:(.*?)\}\}", jb.fig_sub, body, flags=re.S)
+    # "A ⇐ B" in Persian text means A gives B.  When A and B are both Latin (F7 ⇐ 07) the bidi algorithm joins them into one
+    # LTR run and the arrow ends up pointing at A; right-to-left marks around the arrow keep A on the right.
+    body = body.replace("⇐", "‏⇐‏")
     body, toc = number_headings(body, d["chapter"], "")
     body = body.replace("<!--TOC-->", toc_html(toc, pages))
     body = body.replace("<!--TOC3-->", toc_html(toc, pages, (1, 2, 3)))
@@ -114,6 +180,7 @@ def build_html(doc, pages=None):
     body = re.sub(r"\{\{pg:([\w-]+)\}\}",
                   lambda mt: f'<a class="pgref" href="#{mt.group(1)}">{fa(pages.get(mt.group(1), "")) if pages else "۰۰"}</a>',
                   body)
+    body = bidi_isolate(body)
     out = ROOT / f'{d["name"]}.html'
     page = ('<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8">'
             f'<title>{html.escape(d["title"])}</title>'

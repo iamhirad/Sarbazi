@@ -7,7 +7,7 @@
 @font-face{font-family:"JBMono";src:url(../jozveh/fonts/JetBrainsMono-Regular.woff2);font-weight:400}
 @font-face{font-family:"JBMono";src:url(../jozveh/fonts/JetBrainsMono-Bold.woff2);font-weight:700}
 
-:root{--ink:#16191f;--muted:#5a6170;--line:#c9ced8;--soft:#f3f4f7;--acc:#1c3f78;--acc-bg:#eef2f9;--mono:"JBMono",monospace}
+:root{--ink:#16191f;--muted:#5a6170;--line:#c9ced8;--soft:#f3f4f7;--acc:#1c3f78;--acc-bg:#eef2f9;--mono:"JBMono","Vazirmatn",monospace}
 *{box-sizing:border-box}
 body{font-family:"Vazirmatn",sans-serif;color:var(--ink);margin:0;text-align:justify;orphans:2;widows:2;
   -webkit-print-color-adjust:exact;print-color-adjust:exact;font-feature-settings:"kern"}
@@ -61,13 +61,13 @@ pre.code b{font-weight:700}
 .src{font-size:.82em;color:var(--muted);white-space:nowrap}
 
 /* ---------- tables (never split a row; captions under) ---------- */
-table{border-collapse:collapse;margin:2.5mm auto;break-inside:auto}
+table{border-collapse:collapse;margin:2.5mm auto;break-inside:avoid}
 th,td{border:1px solid var(--line);padding:.8mm 1.8mm;vertical-align:middle}
 th{background:#e7eaf0;font-weight:700}
 tr{break-inside:avoid}
 thead{display:table-header-group}
 table.keep{break-inside:avoid}
-.tcap{text-align:center;font-size:.85em;color:var(--muted);margin:-1mm 0 2.5mm}
+.tcap{text-align:center;font-size:.85em;color:var(--muted);margin:-1mm 0 2.5mm;break-before:avoid}
 table.lt{direction:ltr}
 table.lt td,table.lt th{text-align:center}
 table.lt td.mo,table.lt th.mo{font-family:var(--mono);font-size:.92em}
@@ -78,7 +78,7 @@ table.lt.full{width:100%}
 table.lt.left td.mo{text-align:left}
 
 /* memory strip: low address on the left */
-.bwrap{direction:ltr;display:flex;align-items:center;justify-content:center;gap:2mm}
+.bwrap{direction:ltr;display:flex;align-items:center;justify-content:center;gap:2mm;break-inside:avoid}
 table.bytes{direction:ltr;font-family:var(--mono);font-size:.86em;margin:2mm 0}
 table.bytes th,table.bytes td{text-align:center;padding:.5mm 1.4mm;min-width:7mm}
 table.bytes th.lab{text-align:left;font-family:"Vazirmatn";font-weight:500;background:#fff;white-space:nowrap}
@@ -89,7 +89,7 @@ table.bytes td.out{color:#9aa0ab;background:repeating-linear-gradient(135deg,#ff
 .dir{font-size:1.4em;font-weight:700}
 
 /* step trace of an SS instruction */
-p.trt{direction:ltr;text-align:left;margin:2mm 0 1mm}
+p.trt{direction:ltr;text-align:left;margin:2mm 0 1mm;break-after:avoid}
 table.trace{direction:ltr;font-family:var(--mono);font-size:.82em}
 table.trace td,table.trace th{text-align:center;padding:.4mm 1.2mm}
 table.trace td.rd{text-align:left;color:var(--muted);font-size:.92em}
@@ -98,7 +98,7 @@ table.trace td.hi{font-weight:700;background:#e4e7ee;outline:1.5px solid var(--i
 table.trace td.st{color:var(--muted)}
 
 /* listings */
-table.lst{direction:ltr;font-family:var(--mono);font-size:.8em;width:100%;margin:2mm 0}
+table.lst{direction:ltr;font-family:var(--mono);font-size:.8em;width:100%;margin:2mm 0;break-inside:auto}
 table.lst td{border:none;border-bottom:1px solid #eceef2;padding:.25mm 1.6mm;text-align:left;white-space:pre}
 table.lst td.ad{color:var(--muted)}
 table.lst td.mc{font-weight:700}
@@ -109,7 +109,7 @@ table.calltr td.sr{text-align:left;white-space:pre}
 table.calltr td.mem{text-align:left}
 
 /* booklet listings ({{asm360:..}}) restyled in grey */
-table.asm{direction:ltr;width:100%;font-size:.8em;margin:2mm 0;border-collapse:collapse}
+table.asm{direction:ltr;width:100%;font-size:.8em;margin:2mm 0;border-collapse:collapse;break-inside:auto}
 table.asm td,table.asm th{border:none;border-bottom:1px solid #eceef2;padding:.3mm 1.5mm;text-align:left;white-space:nowrap;font-family:var(--mono)}
 table.asm th{background:#e7eaf0;font-family:"Vazirmatn"}
 table.asm td.cm,table.asm th.cm{direction:rtl;text-align:right;white-space:normal;font-family:"Vazirmatn";width:30%}
@@ -167,3 +167,5 @@ ul.tocl li.l3{padding-right:12mm;font-size:.86em;color:var(--muted)}
 table.run td .real{border-top:1px dashed var(--line);margin-top:.4mm;font-weight:700}
 table.run td.mo.l{text-align:left}
 table.enc td.mo.l{text-align:left}
+.lr{direction:ltr;unicode-bidi:isolate}
+.chn{display:inline-block;font-size:.74em;font-weight:500;border:1px solid var(--ink);border-radius:2px;padding:0 1.2mm;line-height:1.5;vertical-align:.1em}
