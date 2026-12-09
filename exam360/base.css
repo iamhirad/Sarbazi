@@ -169,3 +169,8 @@ table.run td.mo.l{text-align:left}
 table.enc td.mo.l{text-align:left}
 .lr{direction:ltr;unicode-bidi:isolate}
 .chn{display:inline-block;font-size:.74em;font-weight:500;border:1px solid var(--ink);border-radius:2px;padding:0 1.2mm;line-height:1.5;vertical-align:.1em}
+table.asm{font-size:.76em}
+table.asm td.cm,table.asm th.cm{width:22%}
+table.itab td.tp{width:24%}
+table.itab td.ef{width:13%}
+table.itab td.cc{width:9%}

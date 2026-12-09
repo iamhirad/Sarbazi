@@ -680,6 +680,26 @@ SEQS = {
         syms={"VAR1": 0xFF, "VAR2": 0x102, "VAR3": 0x106, "VAR4": 0x10C, "VAR5": 0x11A},
         raw={0x102: "F1 F2 F3 F4 04 C0 B1 04 C0 B1 C8 C1 D4 C8 C1 D4 F3 F3 F3 F3 F3 5C 5C 5C"},
         region=(0xFC, 44), split=16),
+    # lecture 13 slides 9-14: chained PACK examples on the zoned data of slide 5 (LC = 0FDh before NUM1)
+    "pack13": dict(
+        lines=["PACK NUM1(5),NUM2(4)", "PACK NUM4(3),NUM4+3(2)", "PACK NUM3(3),NUM3+3(3)", "PACK NUM1(2),NUM2(4)",
+               "PACK NUM2+5(7),NUM1+2(4)"],
+        syms={"NUM1": 0xFD, "NUM2": 0x102, "NUM3": 0x106, "NUM4": 0x10C},
+        raw={0x102: "F1 F2 F3 D4 F3 F9 C1 F3 F9 C1 F1 F2 F3 F4 F5"},
+        region=(0xFC, 24), split=12),
+    # lecture 13 slides 17-22: chained UNPK examples on the packed data of slide 6 (LC = 0FEh before PN1)
+    "unpk13": dict(
+        lines=["UNPK PN1-2(6),NUM(4)", "UNPK NUM2-5(5),P4+1(2)", "UNPK HAM(2),HAM+3(3)", "UNPK HAM(7),HAM+2(5)",
+               "UNPK NUM2(6),NUM2(3)"],
+        syms={"PN1": 0xFE, "NUM": 0x102, "HAM": 0x106, "P4": 0x10C, "NUM2": 0x115},
+        raw={0xFE: "12 3D 73 2C 00 00 00 0C 1D 1D 1D 00 10 0C 00 34 5D", 0x115: "77 7C 77 7C 77 7C"},
+        region=(0xFC, 32), split=16),
+    # lecture 13 slides 25-28: chained AP examples on the same packed data
+    "ap13": dict(
+        lines=["AP PN1(2),PN1+2(2)", "AP NUM(4),NUM2+4(2)", "AP HAM(1),P4(3)"],
+        syms={"PN1": 0xFE, "NUM": 0x102, "HAM": 0x106, "P4": 0x10C, "NUM2": 0x115},
+        raw={0xFE: "12 3D 73 2C 00 00 00 0C 1D 1D 1D 00 10 0C 00 34 5D", 0x115: "77 7C 77 7C 77 7C"},
+        region=(0xFC, 32), split=16),
 }
 
 
