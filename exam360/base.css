@@ -174,3 +174,6 @@ table.asm td.cm,table.asm th.cm{width:22%}
 table.itab td.tp{width:24%}
 table.itab td.ef{width:13%}
 table.itab td.cc{width:9%}
+/* lt tables whose row labels are Persian: columns run right to left, code cells stay left to right */
+table.lt.rt{direction:rtl}
+table.lt.rt td.mo,table.lt.rt th.mo{direction:ltr}

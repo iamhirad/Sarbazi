@@ -1,0 +1,26 @@
+<h1 class="chapter" data-label="پیوست ت" data-prefix="ت" data-id="appD">پاسخ تکلیف‌ها و نسخه‌های اصلاحی</h1>
+<p>اسلایدهای جلسه‌های ۱۲ تا ۱۵ هر کدام یک تکلیف دارند: «این برنامه را به کد ماشین ترجمه کنید». فهرست کامل کد ماشین هر چهار برنامه، با نشانی هر دستور و فیلدها، در فصل همان جلسه آمده است. این پیوست خلاصهٔ پاسخ‌ها و متن قابل‌کپی نسخهٔ درست هر برنامه را می‌دهد. هر چهار برنامه در شبیه‌ساز مخزن اجرا و نتیجه‌شان آزموده شده است.</p>
+<table class="errata">
+<thead><tr><th>جلسه/اسلاید</th><th>برنامه</th><th>فرض‌ها</th><th>ایراد متن اسلاید</th><th>نتیجهٔ آزموده</th><th>کد ماشین کامل</th></tr></thead>
+<tbody>
+<tr><td class="c1">{{s:12:32}}</td><td class="c3">STRING: الحاق دو رشتهٔ پایان‌یافته با 00</td><td>R12 = 6، پایهٔ یکتا</td><td>ندارد</td><td><span class="m">STR3 = 'xqisdsdqsididahsaouaas' + 00</span></td><td class="c5">ص {{pg:hw12}}</td></tr>
+<tr><td class="c1">{{s:13:46-49}}</td><td class="c3">SUMCHAR: جمع عددهای درون یک رشته</td><td>R12 = 6</td><td>RESULT با DS (نامعلوم) و UNPK در ۱۱ بایت ⇐ برای جمع مثبت صفرهای پیشرو حذف نمی‌شوند</td><td><span class="m">'-123 22 +401 -11 220'</span> ⇐ '509'؛ <span class="m">'-123 -22'</span> ⇐ '-145'</td><td class="c5">ص {{pg:hw13}}</td></tr>
+<tr><td class="c1">{{s:14:20}}</td><td class="c3">ACCUM: جمع packedهای با طول متغیر با EX</td><td>R12 = 6 (فرض اسلاید)</td><td>سه بایت بالای R4 پاک نمی‌شود ⇐ <span class="m">XR 4,4</span> لازم است</td><td>طول‌ها ۲، ۱، ۳ ⇐ 23 − 3 + 234 = 254</td><td class="c5">ص {{pg:hw14}}</td></tr>
+<tr><td class="c1">{{s:15:18-19}}</td><td class="c3">MAIN + ADDER + FACT: Σ ARRAY[i]!</td><td>سه ماژول جدا، هر کدام با پایهٔ خود</td><td><span class="m">V(N,ARRAY,SUM)</span> به‌جای A و <span class="m">BAL 14,=V(FACT)</span></td><td>ARRAY = 3، 2، 7، 4، 5 ⇐ SUM = 5192</td><td class="c5">ص {{pg:hw15}}</td></tr>
+</tbody></table>
+<p>شرح کامل هر ایراد در کادر «≠» همان بخش و در جدول مغایرت‌ها (پیوست ث) آمده است. در هر چهار پاسخ «کد ماشین» یعنی شیء اسمبل‌شدهٔ هر خط با فرض پایهٔ اسلاید. آدرس‌های بیرونی (V) تا زمان پیوند صفرند.</p>
+
+<h2>STRING (جلسهٔ ۱۲) — همان متن اسلاید</h2>
+{{src:l12strcat}}
+
+<h2>SUMCHAR (جلسهٔ ۱۳) — نسخهٔ اصلاح‌شده</h2>
+<p>دو خط تغییر کرده است: <span class="m">UNPK RESULT(12),SUM(6)</span> و <span class="m">RESULT DC CL12' ',X'0'</span>.</p>
+{{src:l13sumchar2}}
+
+<h2>ACCUM (جلسهٔ ۱۴) — نسخهٔ اصلاح‌شده</h2>
+<p>یک خط افزوده شده است: <span class="m">XR 4,4</span> پس از ZAP، تا IC فقط بایت پایین یک ثبات صفر را پر کند.</p>
+{{src:x14accum}}
+
+<h2>ADDER (جلسهٔ ۱۵) — نسخهٔ اصلاح‌شده</h2>
+<p>در MAIN <span class="m">ARGS DC A(N,ARRAY,SUM)</span>، و در ADDER <span class="m">L 15,=V(FACT)</span> و <span class="m">BALR 14,15</span>.</p>
+{{src:l15adder}}

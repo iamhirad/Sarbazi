@@ -22,7 +22,7 @@
 PSW | ۶۴ بیت | CC در بیت‌های ۳۴–۳۵ {{s:7:3}}
 </lt>
 <div class="box disc"><span class="t">ثبات‌های ممیز شناور در شکل اسلاید ۴</span>
-<div class="dp"><span class="k">اسلاید</span><span>چهار ردیف ۶۴ بیتی با برچسب‌های FP0..FP7 کشیده است.</span>
+<div class="dp"><span class="k">اسلاید</span><span>{{s:6:4}} چهار ردیف ۶۴ بیتی با برچسب‌های FP0..FP7 کشیده است.</span>
 <span class="k">درست</span><span>S/360 <b>چهار</b> ثبات ممیز شناور ۶۴ بیتی دارد با شماره‌های <span class="m">0، 2، 4، 6</span>. برچسب‌های فرد در شکل نیمه‌های ۳۲ بیتی‌اند. <span class="lvl ok">معتبر</span></span>
 <span class="k">در امتحان</span><span>اگر تعداد پرسیده شد: «۴ ثبات ۶۴ بیتی». این موضوع در جلسه‌های ۶ تا ۱۵ تمرین ندارد.</span></div></div>
 
@@ -56,7 +56,7 @@ PSW | ۶۴ بیت | CC در بیت‌های ۳۴–۳۵ {{s:7:3}}
 دوکلمه (D) | ✓ | ✗ | ✗ | ✗ | ✓ | ✗ | ✗ | ✗ | ✗
 </lt>
 <div class="box disc"><span class="t">شکل‌های اسلاید ۶ و ۷</span>
-<div class="dp"><span class="k">اسلاید</span><span>یک ناحیه از حافظه را در سه نمای کلمه‌ای، نیم‌کلمه‌ای و بایتی (و یک نمای دوکلمه‌ای) نشان می‌دهد.</span>
+<div class="dp"><span class="k">اسلاید</span><span>{{s:6:6-7}} یک ناحیه از حافظه را در سه نمای کلمه‌ای، نیم‌کلمه‌ای و بایتی (و یک نمای دوکلمه‌ای) نشان می‌دهد.</span>
 <span class="k">درست</span><span>بایت‌های این نماها با هم یکی نیستند. مثلاً بایت 210001h در نمای کلمه‌ای 11 است و در نمای بایتی 21. این‌ها فقط برای نشان‌دادن مرزبندی‌اند. <span class="lvl ok">معتبر</span></span>
 <span class="k">در امتحان</span><span>اگر از روی یکی از نماها پرسیدند، فقط از همان نما بخوانید. نمای کلمه‌ای: نیم‌کلمهٔ 210002h = <span class="m">00AFh</span> و کلمهٔ 210004h = <span class="m">21232266h</span>.</span></div></div>
 <div class="box note"><span class="t">اختلاف نسخه: ناهم‌ترازی</span>
@@ -82,7 +82,7 @@ OC AREA(10),10(4) | AREA=4011B | D609911B400A | اس۱۳: AREA = (R9)+11Bh
 AP NUM1(6),NUM2(5) | NUM1=1010A,NUM2=10F10 | FA54C10ACF10 | اس۱۴: L1−1=5، L2−1=4
 </enc>
 <div class="box disc"><span class="t">LM 2,5,A در اسلاید ۱۱: کد درست، اجرای نامعتبر</span>
-<div class="dp"><span class="k">اسلاید</span><span><span class="m">A address = (R12) + 01Bh</span> و کد <span class="m">9825C01B</span>.</span>
+<div class="dp"><span class="k">اسلاید</span><span>{{s:6:11}} <span class="m">A address = (R12) + 01Bh</span> و کد <span class="m">9825C01B</span>.</span>
 <span class="k">درست</span><span>رمزگذاری درست است. اما اگر (R12) مضرب ۴ باشد، آدرس A = ...01Bh مضرب ۴ نیست و <b>اجرای</b> LM در S/360 استثنای specification می‌دهد. <span class="lvl ok">معتبر</span></span>
 <span class="k">در امتحان</span><span>«رمزگذاری معتبر» و «اجرای معتبر» دو پرسش جدا هستند. کد را همان بنویسید و در صورت پرسش، ناهم‌ترازی را تذکر دهید.</span></div></div>
 
@@ -115,7 +115,7 @@ R5       EQU   5            ثابت نمادین؛ AR R5,R5 == AR 5,5
 <code>O'127'</code> | هشت‌هشتی، فقط طبق اسلاید | <code>O'0127'</code> = 87
 </lt>
 <div class="box disc"><span class="t">مبنای هشت در اسمبلر</span>
-<div class="dp"><span class="k">اسلاید</span><span>«می‌توان عدد را با پیشوندهای O، B و X در مبنای هشت، دو و شانزده نوشت.»</span>
+<div class="dp"><span class="k">اسلاید</span><span>{{s:6:17}} «می‌توان عدد را با پیشوندهای O، B و X در مبنای هشت، دو و شانزده نوشت.»</span>
 <span class="k">درست</span><span>جمله‌های خوداعرف اسمبلر IBM دهدهی، <span class="m">X''</span>، <span class="m">B''</span> و <span class="m">C''</span> هستند. شکل <span class="m">O''</span> در اسمبلرهای استاندارد IBM وجود ندارد. <span class="lvl chk">نیازمند بررسی</span></span>
 <span class="k">در امتحان</span><span>معادل‌گیری عددی اسلاید درست است (هر چهار شکل برابر 87 است). در کد برنامه از X و B استفاده کنید.</span></div></div>
 

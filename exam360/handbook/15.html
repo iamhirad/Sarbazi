@@ -16,7 +16,7 @@
 <lt cls="full" cap="شش نوشتهٔ اسلایدهای ۴ تا ۶؛ در همه PROG START 0 و BALR در آدرس 0 است">
 کد | (R12) در اجرا | اسمبلر فرض می‌کند | درست؟ | چرا
 <code>BALR 12,0</code><br><code>HERE USING HERE,12</code> | 2 | HERE = 2 | بله | BALR دو بایت است؛ HERE پس از آن = 2
-<code>HERE USING HERE,12</code><br><code>BALR 12,0</code> | 2 | HERE = 0 | خیر | همهٔ EAها 2 بایت جلوترند: <code>L 2,X</code> ⇐ <code>5820 C008</code> با X = 8 ⇐ EA = 0Ah
+<code>HERE USING HERE,12</code><br><code>BALR 12,0</code> | 2 | HERE = 0 | خیر | همهٔ EAها 2 بایت جلوترند: <code>L 2,X</code> ⇐ <code>5820 C008</code> با X = 8 ⇐ EA = 0Ah (ناهم‌تراز ⇐ specification exception)
 <code>HERE USING HERE+2,12</code><br><code>BALR 12,0</code> | 2 | 2 | بله | پایه درست اعلام شده
 <code>HERE USING HERE,12</code><br><code>LA 12,HERE</code> | نامعلوم | 0 | خیر | خود LA به پایهٔ R12 نیاز دارد: <code>41C0 C000</code> ⇐ R12 ← (R12) + 0
 <code>BALR 12,0</code><br><code>USING *,12</code> | 2 | * = 2 | بله | روش رایج؛ * = شمارندهٔ مکان
@@ -53,7 +53,7 @@ LA 12,HERE | B12=0,HERE=0 | | در اجرا R12 هنوز مقدار ندارد
 <div class="box def"><span class="t">BALR r1,r2 (05، RR) و BAL r1,D2(X2,B2) (45، RX)</span>
 <ul>
 <li>{{s:15:3}} BALR: r1 ← آدرس دستور بعد. اگر r2 ≠ 0 ⇐ PC ← (r2). با <span class="m">r2 = 0</span> پرش نمی‌کند و فقط مقدار پایه را می‌سازد.</li>
-<li>{{s:15:11}} BAL: r1 ← آدرس دستور بعد. PC ← <span class="m">D2+(X2)+(B2)</span>. نیازی نیست آدرس زیربرنامه اول در ثبات بیاید.</li>
+<li>{{s:15:10-11}} BAL: r1 ← آدرس دستور بعد. PC ← <span class="m">D2+(X2)+(B2)</span>. نیازی نیست آدرس زیربرنامه اول در ثبات بیاید.</li>
 <li>آدرس مقصد <b>پیش از</b> نوشتن r1 حساب می‌شود، پس <span class="m">BALR 14,14</span> به مقدار قبلی R14 می‌پرد. CC تغییر نمی‌کند.</li>
 </ul></div>
 <enc cap="مثال‌های اسلایدهای ۳ و ۱۲ (SORT = (R12)+100)">
@@ -140,7 +140,7 @@ n ≥ 13 | نادرست | MR حاصل ۶۴ بیتی می‌دهد، ولی فق�
 </lt>
 <p>نتیجه در شبیه‌ساز: پیونددهنده FACT را در 80h بار کرد و <span class="m">V(FACT) = 00000080</span>. FACT_N = 120.</p>
 
-<h2>مثال ۳ (تکلیف): Σ ARRAY[i]! با سه برنامه</h2>
+<h2 id="hw15">مثال ۳ (تکلیف): Σ ARRAY[i]! با سه برنامه</h2>
 <p>{{s:15:18-19}} MAIN آرایهٔ N نیم‌کلمهٔ مثبت دارد. ADDER (بیرونی) برای هر عضو، FACT مثال ۲ را صدا می‌زند و جمع را در SUM می‌نویسد. MAIN سه آدرس را در فهرست ARGS می‌گذارد و آدرس فهرست را در R1 می‌فرستد:</p>
 <lt cls="full" cap="زنجیرهٔ فراخوانی">
 برنامه | SA خودش؟ | ورودی | کار
@@ -186,7 +186,7 @@ A و V | A: نماد خودی؛ V: برنامهٔ بیرونی | <code>V(N)</cod
 <h2>دام‌های امتحانی و پرسش‌های تمرینی</h2>
 <div class="qa">
 <div class="q"><span class="t">برنامه با <span class="m">PROG START 0</span>، <span class="m">USING *,12</span> و سپس <span class="m">BALR 12,0</span> شروع می‌شود. <span class="m">L 2,X</span> با X = 10h چه چیزی را می‌خواند؟</span>
-<div class="ans">اسمبلر پایه را 0 گرفته: کد <span class="m">5820 C010</span>. در اجرا R12 = 2 ⇐ EA = 12h، یعنی دو بایت پس از X. اصلاح: <span class="m">USING *+2,12</span> یا جابه‌جا کردن دو خط.</div></div>
+<div class="ans">اسمبلر پایه را 0 گرفته: کد <span class="m">5820 C010</span>. در اجرا R12 = 2 ⇐ EA = 12h، یعنی دو بایت پس از X. چون 12h مضرب ۴ نیست، L روی S/360 specification exception می‌دهد (در شبیه‌ساز هم همین). اصلاح: <span class="m">USING *+2,12</span> یا جابه‌جا کردن دو خط.</div></div>
 <div class="q"><span class="t">کد ماشین <span class="m">BAL 14,SUB</span> با SUB = (R12)+1F4h و <span class="m">BALR 14,15</span> و <span class="m">BR 14</span> چیست؟</span>
 <div class="ans"><span class="m">45E0 C1F4</span>، <span class="m">05EF</span> و <span class="m">07FE</span>.</div></div>
 <div class="q"><span class="t">برنامه‌ای ۱۰۰۰۰ بایتی با یک USING چند ثبات پایه لازم دارد؟ اگر پایه = 2 و R12 اولی باشد، R11 و R10 چه مقدارهایی دارند؟</span>

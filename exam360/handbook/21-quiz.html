@@ -1,0 +1,132 @@
+<h1 class="chapter" data-label="آزمون ترکیبی" data-prefix="آز" data-id="quiz">آزمون ترکیبی جلسات ۶ تا ۱۵</h1>
+<p>یازده پرسش از همهٔ جلسه‌ها، به همان شکلی که در امتحان می‌آید: کد ماشین، ردگیری ثبات و حافظه، CC و شرط‌های اجرا. اول همه را حل کنید و بعد پاسخ‌ها را ببینید. همهٔ پاسخ‌ها با اسمبلر و شبیه‌ساز مخزن آزموده شده‌اند (<span class="m">patterns/verify/exam360_checks.py</span>). CC با قرارداد درس است. هر جا ماشین واقعی فرق دارد، جداگانه گفته شده است.</p>
+
+<h2>پرسش‌ها</h2>
+<div class="quiz">
+<p><b>۱. (ج۶)</b> برنامهٔ زیر از آدرس 0 اسمبل می‌شود. آدرس C1، X، H1، Y، Z و D1 را بدهید و کد ماشین سه دستور L، A و ST را بنویسید.</p>
+<pre class="code">PROG     START 0
+         BALR  12,0
+         USING *,12
+         L     2,X
+         A     2,Y
+         ST    2,Z
+         BR    14
+C1       DC    C'AB'
+X        DC    F'10'
+H1       DC    H'-3'
+Y        DC    F'20'
+Z        DS    F
+D1       DS    D</pre>
+<p><b>۲. (ج۷، ج۸، ج۱۱)</b> پس از هر دستور R3، R4 و CC را بنویسید: <span class="m">LA 3,10</span>، <span class="m">S 3,=F'25'</span>، <span class="m">LPR 4,3</span>، <span class="m">SLA 4,28</span>، <span class="m">SRA 4,30</span>، <span class="m">AR 3,4</span>.</p>
+<p><b>۳. (ج۱۰)</b> <span class="m">H = H'-10'</span>. پس از <span class="m">LH 5,H</span>، <span class="m">MH 5,=H'300'</span>، <span class="m">STH 5,OUT</span> و <span class="m">CH 5,=H'-3000'</span>، R5، بایت‌های OUT و CC هر گام چیست؟ روی ماشین واقعی CC پس از MH چه می‌شود؟</p>
+<p><b>۴. (ج۱۱)</b> بدنهٔ حلقه چند بار اجرا می‌شود و R2 در پایان چیست؟</p>
+<pre class="code">         SR    6,6
+         LA    2,0
+         LA    4,3            R4 = increment
+         LA    5,20           R5 = limit
+LOOP     LA    6,1(6)
+         BXLE  2,4,LOOP</pre>
+<p><b>۵. (ج۱۲)</b> <span class="m">A = C'XYZ1234'</span> و <span class="m">B = X'E8E9E8'</span>. پس از <span class="m">MVC A+2(5),A</span> حافظهٔ A چیست؟ سپس <span class="m">CLC A(3),B</span> چه CCای می‌دهد؟</p>
+<p><b>۶. (ج۱۳)</b> <span class="m">Z = X'F1F2F3F4C5'</span> و P یک DS PL3 است. حافظهٔ Z و P و CC را پس از هر گام بدهید: <span class="m">PACK P(3),Z(5)</span>، <span class="m">AP P(3),=P'-99999'</span>، <span class="m">UNPK Z(5),P(3)</span>، <span class="m">OI Z+4,X'F0'</span>. چه رشته‌ای در Z چاپ می‌شود؟</p>
+<p><b>۷. (ج۱۳)</b> <span class="m">W = PL5'-1000'</span>. پس از <span class="m">DP W(5),=P'30'</span> بایت‌های W چیست؟ خارج‌قسمت و باقی‌مانده را با طول و علامتشان بنویسید.</p>
+<p><b>۸. (ج۱۴)</b> <span class="m">A = C'SHARIF*'</span>، <span class="m">B = C'SHARIF!'</span> و <span class="m">C = 8C'.'</span>. T و M دو دستور هدف‌اند: <span class="m">T CLC A(0),B</span> و <span class="m">M MVC C(0),A</span>. با <span class="m">LA 4,5</span>، <span class="m">EX 4,T</span>، <span class="m">BE SAME</span>، … ، <span class="m">SAME EX 4,M</span> چند بایت مقایسه و چند بایت کپی می‌شود؟ پرش انجام می‌شود؟ C در پایان چیست؟</p>
+<p><b>۹. (ج۱۴)</b> <span class="m">X = X'AAAAAAAA'</span>. پس از <span class="m">ICM 5,15,=X'12345678'</span>، <span class="m">SR 6,6</span>، <span class="m">STCM 5,9,X</span>، <span class="m">ICM 6,6,X</span> و <span class="m">CLM 5,12,X</span>، X، R6 و CC هر گام چیست؟ چرا به جای ICM اول از <span class="m">L 5,=X'12345678'</span> استفاده نکردیم؟</p>
+<p><b>۱۰. (ج۱۴)</b> <span class="m">S = X'03000102'</span> و <span class="m">TAB = C'ABCD'</span>. پس از <span class="m">TR S(4),TAB</span> و <span class="m">TM S,X'C0'</span>، S و CC چیست؟</p>
+<p><b>۱۱. (ج۱۵)</b> پس از <span class="m">BALR 12,0</span> در آدرس 0، <span class="m">USING *,12,11</span> و دو دستور <span class="m">LA 11,4095(12)</span> و <span class="m">LA 11,1(11)</span>، متغیر FAR در 1500h و NEAR در 14h است. R11 چیست و کد <span class="m">L 3,FAR</span> و <span class="m">ST 3,NEAR</span> چیست؟</p>
+</div>
+
+<div class="pagebreak"></div>
+<h2>پاسخ‌ها</h2>
+<h3>پاسخ ۱: شمارندهٔ مکان و هم‌ترازی</h3>
+<lt cls="full rt">
+نماد | آدرس | چرا
+BALR / L / A / ST / BR | 0 / 2 / 6 / A / E | 2 + 4 + 4 + 4 + 2 بایت
+C1 | 10h | پس از BR (E..F)
+X | 14h | C1 دو بایت (10..11) ⇐ 12h ⇐ گرد به مضرب ۴
+H1 | 18h | نیم‌کلمه، 18h زوج است
+Y | 1Ch | 1Ah ⇐ گرد به مضرب ۴
+Z | 20h | —
+D1 | 28h | 24h ⇐ گرد به مضرب ۸
+</lt>
+<p>R12 = 2، پس D برابر آدرس منهای 2 است: <span class="m">L 2,X</span> ⇐ <span class="m">5820 C012</span>، <span class="m">A 2,Y</span> ⇐ <span class="m">5A20 C01A</span>، <span class="m">ST 2,Z</span> ⇐ <span class="m">5020 C01E</span>. خطای رایج: نوشتن D نسبت به 0 (C014).</p>
+
+<h3>پاسخ ۲: CC پس از حساب و شیفت</h3>
+<lt cls="full">
+دستور | R3 | R4 | CC | نکته
+<code>LA 3,10</code> | 0000000A | ? | — | LA به CC دست نمی‌زند
+<code>S 3,=F'25'</code> | FFFFFFF1 (−15) | ? | 01 | منفی
+<code>LPR 4,3</code> | FFFFFFF1 | 0000000F | 10 | مثبت
+<code>SLA 4,28</code> | FFFFFFF1 | 70000000 | 11 | بیت‌های 1 از بیت ۱ بیرون رفتند و با علامت 0 فرق دارند ⇐ سرریز؛ بیت علامت ثابت
+<code>SRA 4,30</code> | FFFFFFF1 | 00000001 | 10 | —
+<code>AR 3,4</code> | FFFFFFF2 (−14) | 00000001 | 01 | —
+</lt>
+<p>در این پرسش قرارداد درس و ماشین واقعی یکی‌اند. دام: SLA نتیجهٔ F0000000 نمی‌دهد، چون بیت علامت جابه‌جا نمی‌شود.</p>
+
+<h3>پاسخ ۳: نیم‌کلمه‌ها</h3>
+<lt cls="full">
+دستور | R5 | CC درس | CC واقعی
+<code>LH 5,H</code> | FFFFFFF6 (−10، گسترش علامت) | — | —
+<code>MH 5,=H'300'</code> | FFFFF448 (−3000) | 01 | بدون تغییر
+<code>STH 5,OUT</code> | OUT = <code>F4 48</code> (دو بایت پایین) | — | —
+<code>CH 5,=H'-3000'</code> | — | 00 (برابر) | 00
+</lt>
+
+<h3>پاسخ ۴: BXLE</h3>
+<p>R2 به ترتیب 0، 3، 6، 9، 12، 15، 18 است و پس از هر بار، BXLE گام را اضافه می‌کند و با 20 می‌سنجد (≤). پس از 18 + 3 = 21 &gt; 20 حلقه تمام می‌شود. بدنه <b>۷ بار</b> اجرا می‌شود (R6 = 7) و در پایان <b>R2 = 21</b>. فرمول: ⌊(20 − 0) / 3⌋ + 1 = 7.</p>
+
+<h3>پاسخ ۵: MVC با هم‌پوشانی و CLC</h3>
+<lt cls="full" cap="MVC A+2(5),A بایت‌به‌بایت از چپ">
+گام | خواندن | نوشتن | A..A+6
+0 | — | — | E7 E8 E9 F1 F2 F3 F4
+1 | A = E7 | A+2 ← E7 | E7 E8 E7 F1 F2 F3 F4
+2 | A+1 = E8 | A+3 ← E8 | E7 E8 E7 E8 F2 F3 F4
+3 | A+2 = E7 | A+4 ← E7 | E7 E8 E7 E8 E7 F3 F4
+4 | A+3 = E8 | A+5 ← E8 | E7 E8 E7 E8 E7 E8 F4
+5 | A+4 = E7 | A+6 ← E7 | E7 E8 E7 E8 E7 E8 E7
+</lt>
+<p>A = 'XYXYXYX'. سپس CLC سه بایت <span class="m">E7 E8 E7</span> را با <span class="m">E8 E9 E8</span> می‌سنجد: E7 &lt; E8 در اولین بایت ⇐ <b>CC 01</b> (A کوچک‌تر).</p>
+
+<h3>پاسخ ۶: PACK، AP، UNPK و OI</h3>
+<lt cls="full">
+دستور | Z | P | CC
+پیش از اجرا | F1 F2 F3 F4 C5 | ?? ?? ?? | —
+<code>PACK P(3),Z(5)</code> | F1 F2 F3 F4 C5 | !12 34 5C | —
+<code>AP P(3),=P'-99999'</code> | F1 F2 F3 F4 C5 | !87 65 4D | 01
+<code>UNPK Z(5),P(3)</code> | !F8 F7 F6 F5 D4 | 87 65 4D | —
+<code>OI Z+4,X'F0'</code> | !F8 F7 F6 F5 F4 | 87 65 4D | 01 (از OI: نتیجه غیرصفر)
+</lt>
+<p>12345 − 99999 = −87654. پنج رقم در P(3) جا می‌شود، پس سرریز نیست. Z در پایان <b>'87654'</b> است. <b>علامت منفی چاپ نمی‌شود</b>، چون OI zone علامت را به F تبدیل کرد. اگر علامت لازم است، پیش از OI آن را با <span class="m">TM</span> یا <span class="m">CP P,=P'0'</span> بررسی کنید.</p>
+
+<h3>پاسخ ۷: DP</h3>
+<p><span class="m">W = 00 00 01 00 0D</span>. لیترال <span class="m">=P'30'</span> دو بایت است (<span class="m">03 0C</span>)، پس L2 = 2:</p>
+<lt cls="full rt">
+بخش | طول | مقدار | بایت‌ها
+خارج‌قسمت | L1 − L2 = 3 | −1000 / 30 = −33 (علامت جبری) | 00 03 3D
+باقی‌مانده | L2 = 2 | −10 (علامت مقسوم) | 01 0D
+W پس از DP | 5 | — | 00 03 3D 01 0D
+</lt>
+<p>CC طبق درس 01 (خارج‌قسمت منفی). روی ماشین واقعی DP به CC دست نمی‌زند.</p>
+
+<h3>پاسخ ۸: EX با CLC و MVC</h3>
+<p>بایت راست R4 = 05 با بایت طول هدف (00) OR می‌شود، پس طول = 5 + 1 = <b>۶ بایت</b>. CLC شش بایت 'SHARIF' را با 'SHARIF' می‌سنجد: برابر ⇐ CC 00 ⇐ <b>BE پرش می‌کند</b> (بایت هفتم، '*' در برابر '!'، اصلاً مقایسه نمی‌شود). MVC هم شش بایت کپی می‌کند:</p>
+<bytes start="0" cap="C پیش و پس از EX 4,M (آدرس نسبت به C)">
+قبل | 4B 4B 4B 4B 4B 4B 4B 4B
+بعد | E2 C8 C1 D9 C9 C6 4B 4B
+</bytes>
+
+<h3>پاسخ ۹: ICM، STCM و CLM</h3>
+<lt cls="full">
+دستور | X | R6 | CC
+<code>ICM 5,15,=X'12345678'</code> | AA AA AA AA | 00000000 | 10 (بیت اول 0، غیرصفر)
+<code>SR 6,6</code> | AA AA AA AA | 00000000 | 00
+<code>STCM 5,9,X</code> | !12 78 AA AA | 00000000 | —
+<code>ICM 6,6,X</code> | 12 78 AA AA | !00 12 78 00 | 10
+<code>CLM 5,12,X</code> | 12 78 AA AA | 00127800 | 01 (12 34 &lt; 12 78)
+</lt>
+<p>ماسک 9 = 1001 بایت‌های ۰ و ۳ ثبات (12 و 78) را کنار هم می‌نویسد. لیترال X هم‌تراز نمی‌شود. اگر پس از داده‌ای با طول فرد بیفتد، <span class="m">L 5,=X'12345678'</span> روی S/360 specification exception می‌دهد (در شبیه‌ساز آزموده شد). ICM با ماسک 15 هم‌ترازی نمی‌خواهد.</p>
+
+<h3>پاسخ ۱۰: TR و TM</h3>
+<p>هر بایت S اندیس TAB است: 03 ⇐ 'D' = C4، 00 ⇐ 'A' = C1، 01 ⇐ C2، 02 ⇐ C3. پس <span class="m">S = C4 C1 C2 C3</span> = 'DABC'. سپس TM بایت <span class="m">C4 = 1100 0100</span> را با ماسک <span class="m">1100 0000</span> می‌آزماید: هر دو بیت آزموده 1 ⇐ <b>CC 11</b> (BO پرش می‌کند).</p>
+
+<h3>پاسخ ۱۱: دو ثبات پایه</h3>
+<p>R12 = 2 و R11 = 2 + 4095 + 1 = <b>1002h</b>. FAR = 1500h بیشتر از 2 + 4095 است، پس اسمبلر R11 را برمی‌دارد: D = 1500h − 1002h = 4FEh ⇐ <span class="m">L 3,FAR</span> = <span class="m">5830 B4FE</span>. NEAR = 14h با R12: D = 12h ⇐ <span class="m">ST 3,NEAR</span> = <span class="m">5030 C012</span>. در شبیه‌ساز NEAR = 77 (مقدار FAR) شد.</p>

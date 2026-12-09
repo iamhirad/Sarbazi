@@ -22,7 +22,7 @@
 <p>{{s:9:2}} {{s:9:4}} نسخهٔ اندیسی با سه ثبات کار می‌کند: شمارنده، اندیس و جمع. فهرست اسلاید ۴ با اسمبلر مخزن یکی است:</p>
 {{asm360:l9sum}}
 <div class="box disc"><span class="t">منبع اسلاید ۲ و فهرست اسلاید ۴ یکی نیستند</span>
-<div class="dp"><span class="k">اسلاید</span><span>در اسلاید ۲ ترتیب <span class="m">SUM DS F</span> و بعد <span class="m">ARR DS 100F</span> است. فهرست اسلاید ۴ اول ARR را در 24h دارد و بعد <span class="m">SUM DC F'0'</span> را در 1B4h.</span>
+<div class="dp"><span class="k">اسلاید</span><span>{{s:9:2}} در اسلاید ۲ ترتیب <span class="m">SUM DS F</span> و بعد <span class="m">ARR DS 100F</span> است. فهرست اسلاید ۴ اول ARR را در 24h دارد و بعد <span class="m">SUM DC F'0'</span> را در 1B4h.</span>
 <span class="k">درست</span><span>هر دو برنامه درست کار می‌کنند و فقط چیدمان فرق دارد. فهرست اسلاید ۴ با ترتیب خودش سازگار است: ARR = 6+01Eh = 24h و SUM = 24h+400 = 1B4h. <span class="lvl ok">معتبر</span></span>
 <span class="k">در امتحان</span><span>اگر خواستند کد ماشین منبع اسلاید ۲ را بنویسید، SUM در 24h است و ARR در 28h. پس <span class="m">A 4,ARR(3)</span> ⇐ <span class="m">5A43C022</span> و <span class="m">ST 4,SUM</span> ⇐ <span class="m">5040C01E</span>.</span></div></div>
 <enc cap="کد ماشین منبع اسلاید ۲ (SUM پیش از ARR)">
@@ -74,7 +74,7 @@ LOP      A     4,ARR-4(2)     عنصر (R2/4 − 1): از ARR+396 تا ARR+0
 <p>{{s:9:8}} نسخهٔ ۳+ با اشاره‌گر. همان‌طور که در اسلاید آمده، <b>شرط پایان آن غلط است</b>:</p>
 {{asm360:l9bub2slide}}
 <div class="box disc"><span class="t">مثال ۳+: حلقهٔ بیرونی هرگز تمام نمی‌شود</span>
-<div class="dp"><span class="k">اسلاید</span><span><span class="m">S 6,FOUR</span>، <span class="m">CR 3,6</span>، <span class="m">BNE LOP2</span>.</span>
+<div class="dp"><span class="k">اسلاید</span><span>{{s:9:8}} <span class="m">S 6,FOUR</span>، <span class="m">CR 3,6</span>، <span class="m">BNE LOP2</span>.</span>
 <span class="k">درست</span><span>هنگام رسیدن به این خط همیشه R3 = R6 است (حلقهٔ درونی با همین شرط تمام شده). پس از <span class="m">S 6,FOUR</span>، R3 = R6+4 است و مقایسه همیشه «نابرابر» است.
 در نتیجه حلقه ادامه پیدا می‌کند. وقتی R6 به ARR رسید، حلقهٔ درونی از ته آرایه رد می‌شود و حافظهٔ بعد از آرایه را جابه‌جا می‌کند. شبیه‌ساز این را تأیید کرد. <span class="lvl ok">معتبر</span></span>
 <span class="k">در امتحان</span><span>اصلاح: R6 را با ابتدای آرایه مقایسه کنید (نه با R3). یک شکل درست در زیر آمده است.</span></div></div>
@@ -97,7 +97,7 @@ LOP      A     4,ARR-4(2)     عنصر (R2/4 − 1): از ARR+396 تا ARR+0
 <p>{{s:9:11}} فهرست اسلاید ۱۱ برای مثال ۴+، بازتولیدشده:</p>
 {{asm360:l9gnome2}}
 <div class="box disc"><span class="t">DC X'8000000' در فهرست اسلاید ۱۱</span>
-<div class="dp"><span class="k">اسلاید</span><span>منبع <span class="m">DC X'8000000'</span> دارد (هفت رقم) ولی کد کنارش <span class="m">80000000</span> است.</span>
+<div class="dp"><span class="k">اسلاید</span><span>{{s:9:11}} منبع <span class="m">DC X'8000000'</span> دارد (هفت رقم) ولی کد کنارش <span class="m">80000000</span> است.</span>
 <span class="k">درست</span><span>ثابت هگز با تعداد رقم فرد از چپ با صفر پر می‌شود: <span class="m">X'8000000'</span> ⇐ <span class="m">08000000</span>. این عدد مثبت است (134217728) و نگهبان را خراب می‌کند. در اسلاید ۹ و ۱۰، <span class="m">X'80000000'</span> درست (هشت رقمی) آمده است. <span class="lvl ok">معتبر</span></span>
 <span class="k">در امتحان</span><span>هشت رقم بنویسید، یا امن‌تر <span class="m">DC F'-2147483648'</span>، که هم‌تراز هم می‌شود.</span></div></div>
 <div class="box trap"><span class="t">نگهبان باید دقیقاً چسبیده به ARR باشد</span>

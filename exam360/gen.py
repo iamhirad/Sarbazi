@@ -313,13 +313,13 @@ def instr_table(fmts=None, compact=False, idp="i", names=None):
         rid = f'{idp}-{d["mn"]}'
         if compact:
             rows.append(
-                f'<tr id="{rid}"><td class="mn">{d["mn"]}</td><td class="op">{d["op"]:02X}</td><td class="fm">{d["fmt"]}</td>'
+                f'<tr><td class="mn"><span id="{rid}">{d["mn"]}</span></td><td class="op">{d["op"]:02X}</td><td class="fm">{d["fmt"]}</td>'
                 f'<td class="sy">{esc(d["syn"])}</td><td class="ef">{esc(d["eff"])}</td><td class="cc">{cc}</td>'
                 f'<td class="ex">{ex}</td><td class="tp">{esc(al) if al != "—" else ""}{("<br>" if al != "—" and (lim or d.get("trap")) else "")}'
                 f'{esc(lim)}{(" " if lim else "")}{esc(d.get("trap", ""))}</td></tr>')
         else:
             rows.append(
-                f'<tr id="{rid}"><td class="mn">{d["mn"]}<div class="ref">{esc(d["ref"])}</div></td><td class="op">{d["op"]:02X}</td>'
+                f'<tr><td class="mn"><span id="{rid}">{d["mn"]}</span><div class="ref">{esc(d["ref"])}</div></td><td class="op">{d["op"]:02X}</td>'
                 f'<td class="fm">{d["fmt"]}</td><td class="sy">{esc(d["syn"])}</td><td class="ef">{esc(d["eff"])}</td>'
                 f'<td class="cc">{cc}</td><td class="al">{esc(al)}</td><td class="ex">{ex}<div class="fd">{esc(fields(row))}</div></td>'
                 f'<td class="tp">{esc(lim)}{"<br>" if lim else ""}{esc(d.get("trap", ""))}</td></tr>')
@@ -772,5 +772,8 @@ def expand(body, pages=None):
     # {{itab:L,ST,A:h8}} reference rows of the named instructions, anchors h8-L, h8-ST, ...
     body = re.sub(r"\{\{itab:([\w,]+):(\w+)\}\}",
                   lambda mt: instr_table(names=mt.group(1).split(","), idp=mt.group(2)), body)
+    # {{ifmt:RR,RX:i}} the reference rows of some formats (a table that runs past ~9 pages loses its PDF anchors)
+    body = re.sub(r"\{\{ifmt:([\w,]+):(\w+)\}\}",
+                  lambda mt: instr_table(fmts=mt.group(1).split(","), idp=mt.group(2)), body)
     body = re.sub(r"\{\{alidx:(\w+)\}\}", lambda mt: alpha_index(pages, mt.group(1)), body)
     return body

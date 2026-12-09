@@ -88,6 +88,118 @@ def number_headings(body, chapter_word, idp):
     return HEAD.sub(number, body), toc
 
 
+SLIDES = {6: 20, 7: 20, 8: 54, 9: 12, 10: 22, 11: 37, 12: 39, 13: 50, 14: 21, 15: 20}   # printed slides per session
+_FA = str.maketrans("۰۱۲۳۴۵۶۷۸۹", "0123456789")
+_COV = re.compile(r'<h1 class="chapter" id="([^"]*)"|<h2 id="[^"]*"><span class="sn">([^<]+)</span>'
+                  r'|<span class="src">\[ج([۰-۹]+) اس([۰-۹]+)(?:-([۰-۹]+))?'
+                  r'|اسلاید(?:‌?های)? ([۰-۹]+)(?: (?:تا|و) ([۰-۹]+))?|اس([۰-۹]+)(?:-([۰-۹]+))?')
+
+
+def coverage_html(body):
+    """Slide coverage map: for every session, which handbook section first covers each printed slide.  Slides are found
+    from the citation spans and from the slide numbers written in tables and text of the chapter of that session."""
+    first, ses, sec = {}, None, None
+    n = lambda v: int(v.translate(_FA))
+    for mt in _COV.finditer(body):
+        if mt.group(1) is not None:
+            hid = mt.group(1)
+            ses = int(hid[1:]) if re.fullmatch(r"s\d+", hid) else None
+            sec = None
+            continue
+        if mt.group(2) is not None:
+            sec = mt.group(2)
+            continue
+        if sec is None:
+            continue
+        if mt.group(3) is not None:
+            s, a, b = n(mt.group(3)), n(mt.group(4)), n(mt.group(5) or mt.group(4))
+        elif ses is None:
+            continue
+        elif mt.group(6) is not None:
+            s, a, b = ses, n(mt.group(6)), n(mt.group(7) or mt.group(6))
+        else:
+            s, a, b = ses, n(mt.group(8)), n(mt.group(9) or mt.group(8))
+        if s in SLIDES:
+            for k in range(a, min(b, SLIDES[s]) + 1):
+                # the chapter of the same session wins over a citation from another chapter
+                if (s, k) not in first or (s == ses and first[(s, k)][1] != s):
+                    first[(s, k)] = (sec, ses)
+    rows = []
+    total = covered = 0
+    for s, cnt in SLIDES.items():
+        groups, cur = [], None
+        for k in range(2, cnt):                       # slide 1 = title, the last one = "End of Slides"
+            v = first.get((s, k), (None,))[0]
+            if cur and cur[2] == v and cur[1] == k - 1:
+                cur[1] = k
+            else:
+                cur = [k, k, v]
+                groups.append(cur)
+        missing = [g for g in groups if g[2] is None]
+        total += cnt - 2
+        covered += sum(g[1] - g[0] + 1 for g in groups if g[2])
+        cells = "، ".join(f'<span class="cv">{fa(a) if a == b else fa(a) + "–" + fa(b)} ⇐ {v}</span>' for a, b, v in groups if v)
+        miss = "، ".join(fa(a) if a == b else f"{fa(a)}–{fa(b)}" for a, b, _ in missing) or "—"
+        rows.append(f'<tr><td class="mo">{fa(s)}</td><td class="mo">{fa(cnt)}</td><td class="fa cvl">{cells}</td><td class="fa">{miss}</td></tr>')
+    head = "<tr><th>جلسه</th><th>اسلایدها</th><th>اسلاید ⇐ بخش جزوه (نخستین جای پوشش)</th><th>بدون پوشش</th></tr>"
+    note = (f'<p class="tcap">اسلاید ۱ (عنوان) و اسلاید آخر («End of Slides») هر جلسه شمرده نشده‌اند. '
+            f'پوشش: {fa(covered)} از {fa(total)} اسلاید.</p>')
+    return f'<table class="lt full covmap"><thead>{head}</thead><tbody>{"".join(rows)}</tbody></table>{note}', covered, total
+
+
+_DISC = re.compile(r'<h1 class="chapter" id="([^"]*)"|<h2 id="[^"]*"><span class="sn">([^<]+)</span>'
+                   r'|<div class="box disc"><span class="t">(.*?)</span>\s*<div class="dp"><span class="k">اسلاید</span><span>(.*?)</span>\s*'
+                   r'<span class="k">درست</span><span>(.*?)</span>\s*<span class="k">در امتحان</span><span>(.*?)</span></div></div>', re.S)
+_SRC = re.compile(r'<span class="src">[^<]*</span>')
+_LVL = re.compile(r'\s*<span class="lvl (\w+)">[^<]*</span>')
+
+
+def errata_html(body):
+    """Collect every three-part discrepancy box of the session chapters into one table (the boxes get anchors), so the
+    summary table can never disagree with the chapters."""
+    rows, st = [], {"ses": None, "sec": ""}
+
+    def visit(mt):
+        if mt.group(1) is not None:
+            st["ses"] = mt.group(1) if re.fullmatch(r"s\d+", mt.group(1)) else None
+            return mt.group(0)
+        if mt.group(2) is not None:
+            st["sec"] = mt.group(2)
+            return mt.group(0)
+        if st["ses"] is None:
+            return mt.group(0)
+        k = len(rows) + 1
+        title, slide, right, exam = mt.group(3, 4, 5, 6)
+        cites = " ".join(_SRC.findall(slide))
+        slide = _SRC.sub("", slide).strip()
+        lv = _LVL.search(right)
+        level = f'<span class="lvl {lv.group(1)}">{lv.group(0).split(">", 1)[1].split("<")[0]}</span>' if lv else ""
+        right = _LVL.sub("", right).strip()
+        rows.append(f'<tr><td class="c1">{cites}<br><span class="n">{fa(k)}</span></td><td>{slide}</td><td class="c3">{title}</td>'
+                    f'<td>{right}<div class="ex"><b>در امتحان:</b> {exam}</div></td>'
+                    f'<td class="c5">{level}<br>بخش <span class="m">{st["sec"]}</span><br>ص {{{{pg:disc{k}}}}}</td></tr>')
+        return mt.group(0).replace('<div class="box disc">', f'<div class="box disc" id="disc{k}">', 1)
+
+    body = _DISC.sub(visit, body)
+    head = ("<tr><th>جلسه/اسلاید</th><th>عبارت اصلی</th><th>مسئله</th><th>نتیجهٔ صحیح / شرط</th>"
+            "<th>منبع / سطح اطمینان</th></tr>")
+    table = f'<table class="errata"><thead>{head}</thead><tbody>{"".join(rows)}</tbody></table>'
+    return body, table, len(rows)
+
+
+_QA = {}
+
+
+def qa_numbers():
+    """Counts for the QA appendix, computed by running the checks (once per build)."""
+    if not _QA:
+        import exam360_checks
+        _QA["checks"] = len(set(exam360_checks.run_exam360_checks(False)))
+        _QA["progs"] = len(programs360.run_programs360(False))
+        _QA["eprogs"] = len(exam360_progs.run_exam_programs(False) or {})
+    return _QA
+
+
 def toc_html(toc, pages, levels=(1, 2)):
     items = []
     for lvl, hid, title in toc:
@@ -166,6 +278,7 @@ def build_html(doc, pages=None):
     d = DOCS[doc]
     parts = sorted(d["src"].glob("*.html"))
     body = "\n".join(p.read_text(encoding="utf-8") for p in parts)
+    gen.ENC_LOG.clear()
     body = gen.expand(body, pages)
     body = re.sub(r"<asm([^>]*)>(.*?)</asm>", jb.asm_block, body, flags=re.S)
     body = re.sub(r"\{\{asm360:(\w+)\}\}", jb.asm360, body)
@@ -176,6 +289,21 @@ def build_html(doc, pages=None):
     body, toc = number_headings(body, d["chapter"], "")
     body = body.replace("<!--TOC-->", toc_html(toc, pages))
     body = body.replace("<!--TOC3-->", toc_html(toc, pages, (1, 2, 3)))
+    if "<!--COVER-->" in body:
+        cov, covered, total = coverage_html(body)
+        body = body.replace("<!--COVER-->", cov)
+        print(f"slide coverage: {covered}/{total}")
+    if "<!--QA-->" in body:
+        q = qa_numbers()
+        bad = [e for e in gen.ENC_LOG if e[1].replace(" ", "").upper() != e[2]]
+        body = (body.replace("<!--QA:enc-->", fa(len(gen.ENC_LOG))).replace("<!--QA:encbad-->", fa(len(bad)))
+                .replace("<!--QA:checks-->", fa(q["checks"])).replace("<!--QA:progs-->", fa(q["progs"] + q["eprogs"])))
+        if bad:
+            print("encoding mismatches:", bad)
+    if "<!--ERRATA-->" in body:
+        body, table, n = errata_html(body)
+        body = body.replace("<!--ERRATA-->", table)
+        print(f"discrepancy table: {n} rows")
     # {{pg:id}} -> page number of an anchor (a link, so the PDF keeps a named destination for it)
     body = re.sub(r"\{\{pg:([\w-]+)\}\}",
                   lambda mt: f'<a class="pgref" href="#{mt.group(1)}">{fa(pages.get(mt.group(1), "")) if pages else "۰۰"}</a>',

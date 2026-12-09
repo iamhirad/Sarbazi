@@ -29,3 +29,20 @@ li{margin:.12em 0}
 .qa > .q > .t{font-weight:700;display:block}
 .qa > .q > .ans{border-right:2px solid var(--muted);padding-right:3mm;margin-top:1mm}
 .qa > .q > .ans::before{content:"پاسخ: ";font-weight:700}
+
+/* end matter: discrepancy table, coverage map, mixed quiz */
+table.errata{width:100%;font-size:.78em;break-inside:auto;line-height:1.6}
+table.errata th{font-size:.95em}
+table.errata td{vertical-align:top;text-align:right}
+table.errata td.c1{width:13%;text-align:center}
+table.errata td.c1 .src{white-space:normal}
+table.errata td.c1 .n{font-weight:900}
+table.errata td.c3{width:13%;font-weight:700}
+table.errata td.c5{width:11%;text-align:center;font-size:.95em}
+table.errata .ex{border-top:1px dotted var(--line);margin-top:.8mm;padding-top:.5mm}
+table.errata .m{white-space:normal}
+table.covmap{font-size:.82em;break-inside:auto}
+table.covmap td.cvl{line-height:1.9}
+table.covmap .cv{display:inline-block;white-space:nowrap;margin-left:1.5mm}
+.quiz > p{margin:2mm 0;break-inside:avoid}
+div.pagebreak{break-before:page;height:0}
