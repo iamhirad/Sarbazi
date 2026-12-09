@@ -1,0 +1,30 @@
+@page{size:A4;margin:11mm 10mm 12mm 10mm;
+  @top-right{content:"IBM360 Exam Cheat Sheet — جلسات ۶–۱۵";font-family:"Vazirmatn";font-size:7pt;color:#6a7080;vertical-align:bottom;padding-bottom:1.5mm}
+  @bottom-center{content:counter(page, persian);font-family:"Vazirmatn";font-size:8.5pt}}
+html{font-size:8.6pt}
+body{line-height:1.6}
+h1.front{font-size:14pt;font-weight:900;border-bottom:2px solid var(--ink);margin:0 0 2mm;padding-bottom:1mm}
+h1.chapter{break-before:page;font-size:13.5pt;font-weight:900;margin:0 0 1.5mm;padding:0 0 1mm;border-bottom:2px solid var(--ink);line-height:1.5;display:flex;gap:3mm;align-items:baseline}
+h1.chapter .num{font-size:9.5pt;font-weight:500;color:var(--muted)}
+h2{font-size:10.6pt;font-weight:700;margin:3mm 0 1mm;padding:.4mm 1.5mm;background:#e7eaf0;break-after:avoid}
+h3{font-size:9.4pt;font-weight:700;margin:2mm 0 .5mm;break-after:avoid}
+h2 .sn,h3 .sn{margin-left:2mm;display:inline-block;unicode-bidi:isolate}
+ul,ol{margin:.15em 0 .3em;padding-right:4.5mm;padding-left:0}
+li{margin:.05em 0}
+.box{padding:1.2mm 2.5mm;margin:1.8mm 0}
+table{margin:1.5mm auto}
+th,td{padding:.4mm 1.2mm}
+pre.code{font-size:.84em;padding:1.2mm 2.5mm;line-height:1.45;margin:1.5mm 0}
+table.itab{font-size:.82em}
+/* "شرط → عمل → نتیجه → دام" entries */
+.rule{display:grid;grid-template-columns:repeat(4,1fr);gap:0;border:1px solid var(--ink);margin:1.2mm 0;break-inside:avoid;font-size:.95em}
+.rule > div{padding:.6mm 1.5mm;border-left:1px solid var(--line)}
+.rule > div:last-child{border-left:none}
+.rule > div::before{display:block;font-size:.78em;font-weight:700;color:var(--muted)}
+.rule > .c::before{content:"شرط"} .rule > .a::before{content:"عمل"} .rule > .r::before{content:"نتیجه"} .rule > .p::before{content:"دام"}
+.rule > .p{font-weight:700}
+.cols2{columns:2;column-gap:5mm;column-rule:1px solid var(--line)}
+.cols2 > *{break-inside:avoid}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 4mm;align-items:start}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0 3mm;align-items:start}
+.grid2 > *,.grid3 > *{min-width:0}

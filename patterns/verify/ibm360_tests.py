@@ -4,7 +4,7 @@ from ibm360 import CCSTR, CPU, Halt, assemble, ebcdic, s32
 BASES = {12: 0x10000, 11: 0x20000, 10: 0x30000, 9: 0x40000}
 
 
-def one(line, regs=None, mem=None, syms=None, cc=None, bases=None, at=0x8000, raw=None):
+def one(line, regs=None, mem=None, syms=None, cc=None, bases=None, at=0x8000, raw=None, poo=False):
     """Assemble a single statement at `at` (default 8000h, with USING for the base registers) and execute it once.
     raw = {address: bytes or hex string} is put in memory byte by byte (after the program and its literals)."""
     bases = {**BASES, **(bases or {})}
@@ -15,7 +15,7 @@ def one(line, regs=None, mem=None, syms=None, cc=None, bases=None, at=0x8000, ra
     row = [r for r in a.rows if r["kind"] == "ins"][0]
     R = {r: v for r, v in bases.items()}
     R.update(regs or {})
-    cpu = CPU(a.image, R, mem)
+    cpu = CPU(a.image, R, mem, poo=poo)
     put_raw(cpu, raw)
     if cc is not None:
         cpu.cc = cc
@@ -45,7 +45,7 @@ def dump(cpu, adr, n):
     return bytes(cpu.mem.get(adr + k, 0) for k in range(n)).hex().upper()
 
 
-def seq(lines, regs=None, raw=None, bases=None, syms=None, at=0x8000):
+def seq(lines, regs=None, raw=None, bases=None, syms=None, at=0x8000, poo=False):
     """Assemble several statements at `at`, then run them in order (an EOJ is appended)."""
     bases = {**BASES, **(bases or {})}
     presym = {f"B{r}": v for r, v in bases.items()}
@@ -55,7 +55,7 @@ def seq(lines, regs=None, raw=None, bases=None, syms=None, at=0x8000):
     a = assemble(src, presym)
     R = {r: v for r, v in bases.items()}
     R.update(regs or {})
-    cpu = CPU(a.image, R)
+    cpu = CPU(a.image, R, poo=poo)
     put_raw(cpu, raw)
     cpu.run(at)
     return a, cpu

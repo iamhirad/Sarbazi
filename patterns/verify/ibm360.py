@@ -31,6 +31,14 @@ Lecture 14: TR, TM (00 selected bits all 0, 01 mixed, 11 all 1), ICM (CC as on t
   01 leftmost inserted bit 1, 10 otherwise), STCM, CLM, EX (OR the low byte of r1 into the second byte of the target,
   execute it, continue after the EX unless it branched).
 Lecture 15: BAL r1,S2: r1 <- address of the next instruction, PC <- S2.
+
+CPU(..., poo=True) switches to the behaviour documented for the real System/360 (Principles of Operation) where the
+course convention differs: NR/OR/XR/N/O/X give CC 00 zero / 01 not zero; ALR/AL/SLR/SL give CC 0..3 from (carry,
+non-zero); MR/M/DR/D/MH/MP/DP leave CC unchanged; MH multiplies the whole 32-bit r1 (low 32 bits kept); MP needs L2
+leading zero bytes in the multiplicand (data exception); products, quotients and remainders keep their algebraic
+sign even when zero (a zero AP/SP/ZAP result is positive unless digits were lost: packed() keeps the true sign then,
+in both modes); BAL/BALR put
+ILC/CC/program mask in the high byte of the link.
 """
 import re
 
@@ -634,7 +642,8 @@ def ilen(op):
 
 
 class CPU:
-    def __init__(self, image=None, regs=None, mem=None):
+    def __init__(self, image=None, regs=None, mem=None, poo=False):
+        self.poo = poo
         self.mem = dict(image or {})
         for a, v in (mem or {}).items():
             self.wr(a, v)
@@ -724,7 +733,7 @@ class CPU:
             elif op in (0x14, 0x16, 0x17):
                 v = {0x14: R[r1] & R[r2], 0x16: R[r1] | R[r2], 0x17: R[r1] ^ R[r2]}[op]
                 R[r1] = v
-                self.cc = cc_signed(s32(v))
+                self.cc = self.cc_bits(v)
             elif op == 0x19:
                 self.cc = cc_cmp(a, b)
             elif op == 0x15:
@@ -733,16 +742,17 @@ class CPU:
                 self.mul(r1, R[r2])
             elif op == 0x1D:
                 self.div(r1, R[r2])
-            elif op == 0x06:
+            elif op == 0x06:                             # branch address taken before the count (r1 = r2 case)
+                target = R[r2] & 0xFFFFFF
                 R[r1] = (R[r1] - 1) & M32
                 if R[r1] != 0 and r2 != 0:
-                    self.pc = R[r2] & 0xFFFFFF
+                    self.pc = target
             elif op == 0x07:
                 if (r1 >> (3 - self.cc)) & 1 and r2 != 0:
                     self.pc = R[r2] & 0xFFFFFF
             elif op == 0x05:
                 target = R[r2] & 0xFFFFFF
-                R[r1] = nxt
+                R[r1] = self.link(nxt, 1)
                 if r2 != 0:
                     self.pc = target
             else:
@@ -761,7 +771,7 @@ class CPU:
                 if (r1 >> (3 - self.cc)) & 1:
                     self.pc = ea
             elif op == 0x45:                             # BAL
-                R[r1] = nxt
+                R[r1] = self.link(nxt, 2)
                 self.pc = ea
             elif op == 0x43:                             # IC
                 R[r1] = (R[r1] & 0xFFFFFF00) | self.byte(ea)
@@ -800,10 +810,13 @@ class CPU:
                 elif op == 0x4B:
                     R[r1] = self.set_arith(a - h)
                 elif op == 0x4C:
-                    lo = R[r1] & 0xFFFF
-                    p = (lo - 0x10000 if lo & 0x8000 else lo) * h
-                    R[r1] = p & M32
-                    self.cc = cc_signed(p)
+                    if self.poo:                         # real 360: 32-bit r1 x 16-bit, low 32 bits, CC kept
+                        R[r1] = (a * h) & M32
+                    else:
+                        lo = R[r1] & 0xFFFF
+                        p = (lo - 0x10000 if lo & 0x8000 else lo) * h
+                        R[r1] = p & M32
+                        self.cc = cc_signed(p)
                 else:
                     self.cc = cc_cmp(a, h)
             else:
@@ -824,7 +837,7 @@ class CPU:
                 elif op in (0x54, 0x56, 0x57):
                     v = {0x54: R[r1] & m, 0x56: R[r1] | m, 0x57: R[r1] ^ m}[op]
                     R[r1] = v
-                    self.cc = cc_signed(s32(v))
+                    self.cc = self.cc_bits(v)
                 elif op == 0x5C:
                     self.mul(r1, m)
                 elif op == 0x5D:
@@ -877,10 +890,11 @@ class CPU:
             return
         if op in (0x87, 0x86):                           # BXLE / BXH
             inc, cmp = s32(R[r2]), s32(R[r2 | 1])
+            target = self.ea(0, b, d)                    # address and comparand are taken before r1 changes
             v = s32(R[r1] + inc)
             R[r1] = v & M32
             if (v <= cmp) if op == 0x87 else (v > cmp):
-                self.pc = self.ea(0, b, d)
+                self.pc = target
             return
         if op in (0xBF, 0xBE, 0xBD):                     # ICM / STCM / CLM: mask m3..m0 selects bytes 0..3 of r1
             a = self.ea(0, b, d)
@@ -983,10 +997,17 @@ class CPU:
             elif op == 0xFC:                             # MP
                 if L2 > 8 or L2 >= L1:
                     raise Halt("specification exception: MP lengths")
-                p = self.dec_read(a1, L1) * self.dec_read(a2, L2)
+                u, w = self.dec_read(a1, L1), self.dec_read(a2, L2)
+                neg = self.dec_neg(a1, L1) != self.dec_neg(a2, L2)
+                if self.poo and any(self.byte(a1 + k) for k in range(L2)):
+                    raise Halt("data exception: MP multiplicand needs %d leading zero bytes" % L2)
+                p = u * w
                 if self.dec_write(a1, L1, p):
                     raise Halt("data exception: MP product too long")
-                self.cc = cc_signed(p)
+                if self.poo:                             # sign by the rules of algebra, even for a zero product
+                    self.put(a1 + L1 - 1, (self.byte(a1 + L1 - 1) & 0xF0) | (0xD if neg else 0xC))
+                else:
+                    self.cc = cc_signed(p)
             elif op == 0xFD:                             # DP
                 if L2 > 8 or L2 >= L1:
                     raise Halt("specification exception: DP lengths")
@@ -1001,13 +1022,31 @@ class CPU:
                 rb, _ = packed(r, L2)
                 if u < 0:                                # the remainder keeps the sign of the dividend
                     rb = rb[:-1] + bytes([(rb[-1] & 0xF0) | 0xD])
+                if self.poo:                             # zero quotient / remainder keep their algebraic sign
+                    qneg = self.dec_neg(a1, L1) != self.dec_neg(a2, L2)
+                    qb = qb[:-1] + bytes([(qb[-1] & 0xF0) | (0xD if qneg else 0xC)])
+                    rb = rb[:-1] + bytes([(rb[-1] & 0xF0) | (0xD if self.dec_neg(a1, L1) else 0xC)])
                 for k, v in enumerate(qb + rb):
                     self.put(a1 + k, v)
-                self.cc = cc_signed(q)
+                if not self.poo:
+                    self.cc = cc_signed(q)
             else:
                 raise Halt("operation exception: %02X" % op)
             return
         raise Halt("operation exception: %02X" % op)
+
+    def cc_bits(self, v):
+        if self.poo:
+            return 0 if v & M32 == 0 else 1
+        return cc_signed(s32(v))
+
+    def link(self, nxt, ilc):
+        if self.poo:                                     # BC-mode PSW: ILC, CC, program mask (0), address
+            return ((ilc << 30) | (self.cc << 28) | nxt) & M32
+        return nxt
+
+    def dec_neg(self, a, n):
+        return (self.byte(a + n - 1) & 15) in (0xB, 0xD)
 
     def logical(self, r1, v, add):
         a = self.R[r1]
@@ -1019,7 +1058,11 @@ class CPU:
             carry = 1 if a < v else 0
         res = full & M32
         self.R[r1] = res
-        self.cc = 3 if carry else (0 if res == 0 else 2)
+        if self.poo:                                     # real 360: bit 1 = carry (no borrow), bit 0 = non-zero
+            c = (1 - carry) if not add else carry
+            self.cc = (2 if c else 0) + (1 if res else 0)
+        else:
+            self.cc = 3 if carry else (0 if res == 0 else 2)
 
     def mul(self, r1, v):
         if r1 % 2:
@@ -1027,7 +1070,8 @@ class CPU:
         p = s32(self.R[r1 + 1]) * s32(v)
         self.R[r1] = (p >> 32) & M32
         self.R[r1 + 1] = p & M32
-        self.cc = cc_signed(p)
+        if not self.poo:
+            self.cc = cc_signed(p)
 
     def div(self, r1, v):
         if r1 % 2:
@@ -1046,7 +1090,8 @@ class CPU:
             raise Halt("fixed-point divide exception (quotient too large)")
         self.R[r1 + 1] = q & M32
         self.R[r1] = r & M32
-        self.cc = cc_signed(q)
+        if not self.poo:
+            self.cc = cc_signed(q)
 
     def run(self, pc, maxsteps=200000):
         self.pc = pc
