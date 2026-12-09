@@ -295,10 +295,12 @@ def symtab(pid, names=None):
 
 
 # ------------------------------------------------------------------ reference tables
-def instr_table(fmts=None, compact=False, idp="i"):
+def instr_table(fmts=None, compact=False, idp="i", names=None):
     rows = []
     for d in INSTR:
         if fmts and d["fmt"] not in fmts:
+            continue
+        if names and d["mn"] not in names:
             continue
         code, row = encode(d["ex"][0], d["ex"][1])
         ex = f'<code>{esc(d["ex"][0])}</code><br><code class="mc">{code}</code>'
@@ -491,13 +493,207 @@ GEN = {
 }
 
 
+ENC_LOG = []          # (instruction, slide code, assembled code) for the QA report
+
+
+def group_code(code):
+    return " ".join(code[i:i + 4] for i in range(0, len(code), 4))
+
+
+def enc_block(mt):
+    """<enc [cap=".."]> ASM | SYM=hex,SYM=hex | slide code | note </enc>: assemble each line (bases R12=10000h, R11=20000h,
+    R10=30000h, R9=40000h unless B12=... is given), print code + fields and compare with the code the slide shows."""
+    attrs, body = mt.group(1) or "", mt.group(2)
+    cap = re.search(r'cap="([^"]*)"', attrs)
+    rows = []
+    for ln in [x for x in body.strip("\n").split("\n") if x.strip()]:
+        parts = [c.strip() for c in ln.split("|")]
+        parts += [""] * (4 - len(parts))
+        line, syms, slide, note = parts[:4]
+        sy, b12 = {}, BASE12
+        for kv in [x for x in syms.split(",") if x.strip()]:
+            k, v = kv.split("=")
+            if k.strip() == "B12":
+                b12 = int(v, 16)
+            else:
+                sy[k.strip()] = int(v, 16)
+        code, row = encode(line, sy, b12)
+        ok = ""
+        if slide:
+            ENC_LOG.append((line, slide, code))
+            ok = "✓" if slide.replace(" ", "").upper() == code else f"≠ اسلاید: {slide}"
+        notec = f'<td class="fa">{note}</td>' if note else '<td></td>'
+        rows.append(f'<tr><td class="mo l">{esc(line)}</td><td class="mo"><b>{group_code(code)}</b></td>'
+                    f'<td class="mo small">{esc(fields(row))}</td><td class="mo">{ok}</td>{notec}</tr>')
+    head = "<tr><th>Assembly</th><th>Machine code</th><th>fields</th><th>اسلاید</th><th>نکته</th></tr>"
+    out = f'<table class="lt enc"><thead>{head}</thead><tbody>{"".join(rows)}</tbody></table>'
+    if cap:
+        out += f'<p class="tcap">{cap.group(1)}</p>'
+    return out
+
+
+PAIR = {"MR", "DR", "M", "D", "SLDL", "SRDL", "SLDA", "SRDA"}
+
+
+def parse_val(v):
+    v = v.strip()
+    if v.lower().endswith("h"):
+        return int(v[:-1], 16) & 0xFFFFFFFF
+    return int(v) & 0xFFFFFFFF
+
+
+def run_line(line, ctx, poo):
+    from ibm360_tests import one
+    regs, raw, syms, cc = ctx
+    return one("         " + line, regs=dict(regs), raw=dict(raw), syms=dict(syms), cc=cc, poo=poo)
+
+
+def run_block(mt):
+    """<run [cap=".."] [show="mem:ADDR:N"]> ASM | R2=-33,R7=5,@10100=0012,SYM=10100,CC=0 | slide says | show </run>
+    Executes each line in the course mode and in the real-machine mode; prints r1 (and r1+1 for even-odd pairs) or the
+    requested registers/bytes after execution and both condition codes."""
+    attrs, body = mt.group(1) or "", mt.group(2)
+    cap = re.search(r'cap="([^"]*)"', attrs)
+    rows = []
+    for ln in [x for x in body.strip("\n").split("\n") if x.strip()]:
+        parts = [c.strip() for c in ln.split("|")]
+        parts += [""] * (4 - len(parts))
+        line, setup, slide, show = parts[:4]
+        regs, raw, syms, cc = {}, {}, {}, 0
+        for tok in [t.strip() for t in setup.split(",") if t.strip()]:
+            k, v = tok.split("=")
+            if re.fullmatch(r"R\d+", k):
+                regs[int(k[1:])] = parse_val(v)
+            elif k.startswith("@"):
+                raw[int(k[1:], 16)] = v.replace(" ", "")
+            elif k == "CC":
+                cc = int(v, 2) if len(v) == 2 else int(v)
+            else:
+                syms[k] = int(v, 16)
+        ctx = (regs, raw, syms, cc)
+        res = []
+        for poo in (False, True):
+            try:
+                code, cpu, row = run_line(line, ctx, poo)
+                res.append((code, cpu, row, None))
+            except ibm360.Halt as h:
+                res.append((None, None, None, str(h).split(":")[0]))
+        code = res[0][0] or res[1][0] or encode(line, syms)[0]
+        mn = line.split()[0]
+        def items_of(cpu, row):
+            items = []
+            if show:
+                for it in show.split(","):
+                    it = it.strip()
+                    if it.startswith("@"):
+                        a, n = it[1:].split(":")
+                        a, n = int(a, 16), int(n)
+                        items.append(f"M[{a:X}]=" + " ".join(f"{cpu.mem.get(a + k, 0):02X}" for k in range(n)))
+                    elif it == "PC":
+                        items.append(f"PC={cpu.pc:06X}")
+                    else:
+                        r = int(it[1:])
+                        items.append(f"R{r}={cpu.R[r]:08X} ({ibm360.s32(cpu.R[r])})")
+            else:
+                fl = row["fields"]
+                r1 = fl[1][1] if len(fl) > 1 and fl[1][0] == "r1" else None
+                try:
+                    r1 = int(r1, 16)
+                except (TypeError, ValueError):
+                    r1 = None
+                if r1 is not None:
+                    rr = [r1, r1 + 1] if mn in PAIR else [r1]
+                    items = [f"R{r}={cpu.R[r]:08X} ({ibm360.s32(cpu.R[r])})" for r in rr]
+                if cpu.pc != row["loc"] + len(row["obj"]):
+                    items.append(f"PC←{cpu.pc:06X}")
+            return items
+
+        if res[0][1] is None:
+            after, ccc = f'<span class="fa">استثنا: {esc(res[0][3])}</span>', "—"
+        else:
+            cpu = res[0][1]
+            items = items_of(cpu, res[0][2])
+            after = "<br>".join(items)
+            if res[1][1] is not None:
+                real = items_of(res[1][1], res[1][2])
+                if real != items:
+                    after += '<div class="real">واقعی: ' + "<br>".join(real) + "</div>"
+            elif res[1][3]:
+                after += f'<div class="real">واقعی: استثنا ({esc(res[1][3])})</div>'
+            ccc = ibm360.CCSTR[cpu.cc] if cpu.cc != cc or mn not in NOCC else "—"
+        if res[1][1] is None:
+            ccr = f'<span class="fa">استثنا</span>' if res[0][1] is not None else "—"
+        else:
+            ccr = ibm360.CCSTR[res[1][1].cc] if res[1][1].cc != cc or mn not in NOCC else "—"
+            if mn in NOCC_REAL and res[1][1].cc == cc:
+                ccr = "بدون تغییر"
+        same = "" if ccc == ccr or res[0][1] is None else ' class="hi"'
+        rows.append(f'<tr><td class="mo l">{esc(line)}</td><td class="mo small">{esc(setup)}</td><td class="mo">{group_code(code)}</td>'
+                    f'<td class="mo l">{after}</td><td class="mo">{ccc}</td><td class="mo"{same}>{ccr}</td>'
+                    f'<td class="fa">{slide}</td></tr>')
+    head = ("<tr><th>Assembly</th><th>پیش از اجرا</th><th>کد</th><th>پس از اجرا</th><th>CC درس</th><th>CC واقعی</th>"
+            "<th>اسلاید / نکته</th></tr>")
+    out = f'<table class="lt run"><thead>{head}</thead><tbody>{"".join(rows)}</tbody></table>'
+    if cap:
+        out += f'<p class="tcap">{cap.group(1)}</p>'
+    return out
+
+
+NOCC = {"LR", "L", "ST", "LA", "LM", "STM", "BCTR", "BCT", "BC", "BCR", "BAL", "BALR", "LH", "STH", "IC", "STC", "MVC", "MVI",
+        "SLL", "SRL", "SLDL", "SRDL", "BXLE", "BXH", "STCM", "CVB", "CVD", "PACK", "UNPK", "TR", "EX"}
+NOCC |= {a for a, _ in BRANCH_ALIASES} | {a + "R" for a, _ in BRANCH_ALIASES}
+NOCC_REAL = {"MR", "DR", "M", "D", "MH", "MP", "DP"}
+
+
+def dff_trace(a, b, n=4):
+    """Add-and-shift multiplier of lecture 11 (slides 33-35): DFF:X:B, counter n, rows like the slide."""
+    m = (1 << n) - 1
+    dff, x, bb, cnt = 0, 0, b & m, n
+    rows = []
+
+    def row(op):
+        rows.append(f'<tr><td>{dff}</td><td>{x:0{n}b}</td><td>{bb:0{n}b}</td><td>{bb & 1}</td><td>{cnt}</td><td class="fa">{op}</td></tr>')
+    while cnt:
+        if bb & 1:
+            row("Add: DFF:X ← X + A")
+            t = x + (a & m)
+            dff, x = t >> n, t & m
+        row("Shift: DFF:X:B ≫ 1")
+        full = (dff << (2 * n)) | (x << n) | bb
+        full >>= 1
+        dff, x, bb = 0, (full >> n) & m, full & m
+        cnt -= 1
+    row("پایان")
+    res = (x << n) | bb
+    assert res == (a & m) * (b & m)
+    head = "<tr><th>DFF</th><th>X</th><th>B</th><th>b0</th><th>Counter</th><th>عمل بعدی</th></tr>"
+    return (f'<table class="lt dff"><thead>{head}</thead><tbody>{"".join(rows)}</tbody></table>'
+            f'<p class="tcap">A = {a & m:0{n}b} ({a & m})، B = {b & m:0{n}b} ({b & m}) ⇐ X:B = {res:0{2 * n}b} = {res}</p>')
+
+
+def cite(mt):
+    """{{s:13:20}} or {{s:13:20-21}} -> [ج۱۳ اس۲۰ · ص۱۰]: session, printed slide(s), PDF page (two slides a page)."""
+    ses, sl = mt.group(1), mt.group(2)
+    a, _, b = sl.partition("-")
+    pa, pb = (int(a) + 1) // 2, (int(b or a) + 1) // 2
+    pg = fa(pa) if pa == pb else f"{fa(pa)}-{fa(pb)}"
+    return f'<span class="src">[ج{fa(ses)} اس{fa(sl)} · ص{pg}]</span>'
+
+
 def expand(body, pages=None):
+    body = re.sub(r"\{\{s:(\d+):([\d-]+)\}\}", cite, body)
+    body = re.sub(r"\{\{dff:(\d+):(\d+)\}\}", lambda mt: dff_trace(int(mt.group(1)), int(mt.group(2))), body)
     body = re.sub(r"<lt([^>]*)>(.*?)</lt>", lt_block, body, flags=re.S)
     body = re.sub(r"<bytes([^>]*)>(.*?)</bytes>", bytes_block, body, flags=re.S)
+    body = re.sub(r"<enc([^>]*)>(.*?)</enc>", enc_block, body, flags=re.S)
+    body = re.sub(r"<run([^>]*)>(.*?)</run>", run_block, body, flags=re.S)
     body = re.sub(r"\{\{tr:(\w+)\}\}", lambda mt: trace_table(TRACES[mt.group(1)]), body)
     body = re.sub(r"\{\{lst:(\w+)\}\}", lambda mt: lst(mt.group(1)), body)
     body = re.sub(r"\{\{lsts:(\w+)\}\}", lambda mt: lst(mt.group(1), comments=False, small=True), body)
     body = re.sub(r"\{\{src:(\w+)\}\}", lambda mt: srccode(mt.group(1)), body)
     body = re.sub(r"\{\{tbl:(\w+)\}\}", lambda mt: GEN[mt.group(1)](), body)
+    # {{itab:L,ST,A:h8}} reference rows of the named instructions, anchors h8-L, h8-ST, ...
+    body = re.sub(r"\{\{itab:([\w,]+):(\w+)\}\}",
+                  lambda mt: instr_table(names=mt.group(1).split(","), idp=mt.group(2)), body)
     body = re.sub(r"\{\{alidx:(\w+)\}\}", lambda mt: alpha_index(pages, mt.group(1)), body)
     return body

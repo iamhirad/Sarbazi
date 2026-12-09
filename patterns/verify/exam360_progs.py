@@ -117,6 +117,11 @@ SUB2     STM   14,12,12(13)
          END   MAIN""")
 
 
+prog("x11multr", "MULTPLY کامل برای ماشین واقعی: نقلی ALR با BC 3 (CC = 2 یا 3)",
+     programs360.P360["l11multc"][1].replace("BC    1,CARRY        CC = 11: نقلی (همان DFF)",
+                                             "BC    3,CARRY        CC = 2 یا 3: نقلی (ماشین واقعی)"))
+
+
 def run(pid, patch=None, poo=False, maxsteps=200000, cpu_cls=CPU):
     title, src = EP[pid]
     a = assemble(src)
@@ -161,6 +166,28 @@ def run_exam_programs(verbose=True):
     a, c = run("x14accum", patch=lambda a, c: c.R.__setitem__(4, 0x12345600))
     assert word(a, c, "SUM") == 254                    # XR 4,4 clears whatever the caller left in R4
     R["x14accum"] = "L = 2,1,3 ⇒ 23 − 3 + 234 = 254"
+
+    import random
+    rnd = random.Random(360)
+    pairs = [(-3, 5), (9, 11), (-1431655765, 3), (-2**31, -2**31), (-2**31, 2**31 - 1), (2**31 - 1, 2**31 - 1), (-1, -1), (0, -7)]
+    pairs += [(rnd.randint(-2**31, 2**31 - 1), rnd.randint(-2**31, 2**31 - 1)) for _ in range(200)]
+    bad_course_on_real = 0
+    for x, y in pairs:
+        def put(a, c, x=x, y=y):
+            c.wr(a.sym["A"][0], x & 0xFFFFFFFF)
+            c.wr(a.sym["B"][0], y & 0xFFFFFFFF)
+        want = (x * y) & ((1 << 64) - 1)
+        a, c = run("x11multr", put, poo=True)
+        assert (c.rd(a.sym["PROD"][0]) << 32 | c.rd(a.sym["PROD"][0] + 4)) == want, (x, y)
+        title, src = programs360.P360["l11multc"]
+        EP["_tmp"] = (title, src)
+        a, c = run("_tmp", put, poo=True)
+        if (c.rd(a.sym["PROD"][0]) << 32 | c.rd(a.sym["PROD"][0] + 4)) != want:
+            bad_course_on_real += 1
+        del EP["_tmp"]
+    assert bad_course_on_real > 0
+    R["x11multr"] = ("%d جفت با علامت روی ماشین واقعی = MR؛ نسخهٔ BC 1 روی ماشین واقعی در %d جفت غلط است (A = AAAAAAABh، B = 3)"
+                     % (len(pairs), bad_course_on_real))
 
     a, c = run("x15save")
     assert word(a, c, "ARG") == 15 and c.pc == RET and c.R[13] == SAVE

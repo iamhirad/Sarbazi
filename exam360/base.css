@@ -164,3 +164,6 @@ ul.tocl li.l3{padding-right:12mm;font-size:.86em;color:var(--muted)}
 .cmap > div{border:1px solid var(--ink);border-radius:3px;padding:1.2mm 1.5mm;text-align:center;direction:rtl}
 .cmap > div b{display:block;font-family:var(--mono);direction:ltr}
 .cmap > div.k{border-width:2px}
+table.run td .real{border-top:1px dashed var(--line);margin-top:.4mm;font-weight:700}
+table.run td.mo.l{text-align:left}
+table.enc td.mo.l{text-align:left}
